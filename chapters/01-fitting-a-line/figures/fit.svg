@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 300" width="360" height="300" role="img" aria-label="Four points and the least-squares line y = 1.5 + x">
+<title>Four points and the least-squares line y = 1.5 + x</title>
+<rect width="360" height="300" fill="#ffffff"/>
+<line x1="91.3" y1="248.0" x2="91.3" y2="20.0" stroke="#e6e4de"/>
+<text x="91.3" y="268.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >0</text>
+<line x1="164.4" y1="248.0" x2="164.4" y2="20.0" stroke="#e6e4de"/>
+<text x="164.4" y="268.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >1</text>
+<line x1="237.6" y1="248.0" x2="237.6" y2="20.0" stroke="#e6e4de"/>
+<text x="237.6" y="268.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >2</text>
+<line x1="310.7" y1="248.0" x2="310.7" y2="20.0" stroke="#e6e4de"/>
+<text x="310.7" y="268.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >3</text>
+<line x1="62.0" y1="248.0" x2="340.0" y2="248.0" stroke="#e6e4de"/>
+<text x="52.0" y="253.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >0</text>
+<line x1="62.0" y1="172.0" x2="340.0" y2="172.0" stroke="#e6e4de"/>
+<text x="52.0" y="177.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >2</text>
+<line x1="62.0" y1="96.0" x2="340.0" y2="96.0" stroke="#e6e4de"/>
+<text x="52.0" y="101.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >4</text>
+<line x1="62.0" y1="20.0" x2="340.0" y2="20.0" stroke="#e6e4de"/>
+<text x="52.0" y="25.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >6</text>
+<path d="M62.0,20.0 V248.0 H340.0" fill="none" stroke="#1b1b1a" stroke-width="1.2"/>
+<text x="201.0" y="290.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="15" fill="#1b1b1a" text-anchor="middle" font-style="italic">x</text>
+<text x="18.0" y="134.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="15" fill="#1b1b1a" text-anchor="middle" font-style="italic" transform="rotate(-90 18 134.0)">y</text>
+<line x1="62.0" y1="206.2" x2="340.0" y2="61.8" stroke="#1c4f80" stroke-width="2.2"/>
+<line x1="91.3" y1="210.0" x2="91.3" y2="191.0" stroke="#5f5e5a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="91.3" cy="210.0" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+<line x1="164.4" y1="134.0" x2="164.4" y2="153.0" stroke="#5f5e5a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="164.4" cy="134.0" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+<line x1="237.6" y1="96.0" x2="237.6" y2="115.0" stroke="#5f5e5a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="237.6" cy="96.0" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+<line x1="310.7" y1="96.0" x2="310.7" y2="77.0" stroke="#5f5e5a" stroke-width="1.4" stroke-dasharray="3 3"/>
+<circle cx="310.7" cy="96.0" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+</svg>

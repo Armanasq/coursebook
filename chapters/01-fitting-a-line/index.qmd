@@ -1,0 +1,134 @@
+---
+description: "Residuals, the normal equations, and a fit by hand that the code must reproduce"
+---
+
+# Fitting a line {#sec-line}
+
+::: {.callout-note appearance="simple"}
+## After this chapter you can
+
+- write the least-squares cost of a straight line and derive its minimum
+- fit a line to four points by hand, and reproduce every number in code
+- say why a library solves the problem through a factorisation of $A$ rather than through $A^\top A$
+:::
+
+Prerequisites: the product of two matrices, and the derivative of a sum of squares.
+
+## The cost
+
+We observe $n$ pairs $(x_i, y_i)$ and want the line $y = a + bx$ that passes closest to them. For a candidate line the
+residual of observation $i$ is $r_i = y_i - a - b x_i$, the vertical distance from the point to the line. Least squares
+chooses the line that makes the sum of squared residuals smallest:
+
+$$
+S(a, b) = \sum_{i=1}^{n} r_i^2 = \sum_{i=1}^{n} \left(y_i - a - b x_i\right)^2 .
+$$ {#eq-cost}
+
+::: {.column-margin}
+Absolute values instead of squares give least absolute deviations. Its minimum has no closed form and need not be
+unique, which is one reason squares came first.
+:::
+
+Squaring does two things. It makes the cost smooth, so its minimum is where the derivatives vanish, and it charges a
+residual of 2 four times as much as a residual of 1. The second property is what @sec-weights has to undo.
+
+## The normal equations
+
+Setting the two partial derivatives of @eq-cost to zero gives
+
+$$
+\frac{\partial S}{\partial a} = -2 \sum_{i} r_i = 0, \qquad \frac{\partial S}{\partial b} = -2 \sum_{i} x_i\, r_i = 0 .
+$$
+
+With the design matrix $A$, whose $i$-th row is $(1, x_i)$, and $\theta = (a, b)^\top$, the same two conditions read
+
+$$
+A^\top A\, \theta = A^\top y ,
+$$ {#eq-normal}
+
+and solving the $2 \times 2$ system gives
+
+$$
+\hat b = \frac{\sum_i (x_i - \bar x)(y_i - \bar y)}{\sum_i (x_i - \bar x)^2}, \qquad \hat a = \bar y - \hat b\, \bar x .
+$$ {#eq-slope}
+
+The first condition says the residuals sum to zero. Together with the formula for $\hat a$ it means the fitted line
+always passes through the centroid $(\bar x, \bar y)$ of the data.
+
+## Four points by hand {#sec-by-hand}
+
+Take the four points $(0, 1)$, $(1, 3)$, $(2, 4)$ and $(3, 4)$. Their means are $\bar x = 1.5$ and $\bar y = 3$, and
+@tbl-by-hand lays out the sums that @eq-slope needs.
+
+| $x_i$ | $y_i$ | $x_i - \bar x$ | $y_i - \bar y$ | product | $(x_i - \bar x)^2$ | fitted | $r_i$ |
+|--:|--:|--:|--:|--:|--:|--:|--:|
+| 0 | 1 | −1.5 | −2 | 3 | 2.25 | 1.5 | −0.5 |
+| 1 | 3 | −0.5 | 0 | 0 | 0.25 | 2.5 | 0.5 |
+| 2 | 4 | 0.5 | 1 | 0.5 | 0.25 | 3.5 | 0.5 |
+| 3 | 4 | 1.5 | 1 | 1.5 | 2.25 | 4.5 | −0.5 |
+| | | | sum | 5 | 5 | | 0 |
+
+: The four points, the sums of @eq-slope, and the residuals of the fitted line. {#tbl-by-hand}
+
+The slope is $\hat b = 5 / 5 = 1$ and the intercept $\hat a = 3 - 1 \cdot 1.5 = 1.5$, so the line is $y = 1.5 + x$. The
+residuals are $\pm 0.5$, they sum to zero as the first normal equation requires, and the cost is $S = 4 \cdot 0.25 = 1$.
+@fig-four shows the line and the residuals.
+
+::: {#fig-four layout-ncol="2"}
+![The four points and the line $y = 1.5 + x$; dashed segments are the residuals.](figures/fit.svg){#fig-four-line}
+
+![The residuals against $x$. They sum to zero, and so do the residuals weighted by $x$.](figures/residuals.svg){#fig-four-residuals}
+
+The least-squares line through the four points of @tbl-by-hand. Click either panel to enlarge it.
+:::
+
+## The same fit in code
+
+NumPy solves the problem in one call. The script below should print the two numbers we computed by hand and the
+cost.
+
+```{.python filename="fit.py"}
+import numpy as np
+
+x = np.array([0.0, 1.0, 2.0, 3.0])
+y = np.array([1.0, 3.0, 4.0, 4.0])
+A = np.column_stack([np.ones_like(x), x]) # <1>
+theta, cost = np.linalg.lstsq(A, y, rcond=None)[:2] # <2>
+print(theta, cost) # <3>
+```
+1. The design matrix of @eq-normal: a column of ones for the intercept and a column of $x$.
+2. `lstsq` minimises $\lVert A\theta - y \rVert^2$ without forming $A^\top A$, and returns the cost with the rank and
+   singular values of $A$; `[:2]` keeps the first two.
+3. Prints `[1.5 1. ] [1.]`: the intercept, the slope and the cost of @sec-by-hand.
+
+## Why not solve the normal equations
+
+@eq-normal is the shortest route on paper and a poor one in floating point. Forming $A^\top A$ squares the condition
+number, $\kappa(A^\top A) = \kappa(A)^2$, so a problem that loses roughly three digits through $A$ loses roughly six through $A^\top A$
+[@golub2013matrix; @bjorck1996numerical]. Libraries therefore factorise $A$ itself, by QR or by the singular value
+decomposition, and never form the product.
+
+::: {.callout-tip appearance="simple"}
+## Predict before you run
+
+Add 1000 to every $x$. The data are the same line moved sideways, so the slope is still 1. Before running exercise 3,
+decide which of the two methods will still return the intercept $-998.5$ exactly.
+:::
+
+## Exercises
+
+1. Show from @eq-normal that the fitted line passes through $(\bar x, \bar y)$.
+2. Add the point $(4, 6)$ to the four points. Predict whether the slope grows, compute $\hat a$ and $\hat b$ by hand
+   with @eq-slope, then check them with `fit.py`.
+3. Add 1000 to every $x$. Compute `np.linalg.cond(A)` and `np.linalg.cond(A.T @ A)`, and compare
+   `np.linalg.lstsq(A, y, rcond=None)[0]` with `np.linalg.solve(A.T @ A, A.T @ y)`.
+
+::: {.callout-tip collapse="true"}
+## Solutions
+
+2. With five points $\bar x = 2$ and $\bar y = 3.6$. The products sum to 11 and the squares to 10, so
+   $\hat b = 1.1$ and $\hat a = 3.6 - 1.1 \cdot 2 = 1.4$: the new point lies above the old line, and the slope grows.
+3. $\kappa(A) \approx 9.0 \times 10^5$ and $\kappa(A^\top A) \approx 8.0 \times 10^{11}$. `lstsq` returns
+   $(-998.5, 1)$; the normal equations return $-998.49999994$ for the intercept, wrong in the eighth significant
+   digit.
+:::

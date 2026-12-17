@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" role="img" aria-label="One outlier shifts the least-squares line; the Huber fit stays close to the clean one">
+<title>One outlier shifts the least-squares line; the Huber fit stays close to the clean one</title>
+<rect width="640" height="420" fill="#ffffff"/>
+<line x1="100.5" y1="368.0" x2="100.5" y2="20.0" stroke="#e6e4de"/>
+<text x="100.5" y="388.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >0</text>
+<line x1="196.7" y1="368.0" x2="196.7" y2="20.0" stroke="#e6e4de"/>
+<text x="196.7" y="388.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >1</text>
+<line x1="292.9" y1="368.0" x2="292.9" y2="20.0" stroke="#e6e4de"/>
+<text x="292.9" y="388.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >2</text>
+<line x1="389.1" y1="368.0" x2="389.1" y2="20.0" stroke="#e6e4de"/>
+<text x="389.1" y="388.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >3</text>
+<line x1="485.3" y1="368.0" x2="485.3" y2="20.0" stroke="#e6e4de"/>
+<text x="485.3" y="388.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >4</text>
+<line x1="581.5" y1="368.0" x2="581.5" y2="20.0" stroke="#e6e4de"/>
+<text x="581.5" y="388.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="middle" >5</text>
+<line x1="62.0" y1="368.0" x2="620.0" y2="368.0" stroke="#e6e4de"/>
+<text x="52.0" y="373.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >0</text>
+<line x1="62.0" y1="298.4" x2="620.0" y2="298.4" stroke="#e6e4de"/>
+<text x="52.0" y="303.4" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >2</text>
+<line x1="62.0" y1="228.8" x2="620.0" y2="228.8" stroke="#e6e4de"/>
+<text x="52.0" y="233.8" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >4</text>
+<line x1="62.0" y1="159.2" x2="620.0" y2="159.2" stroke="#e6e4de"/>
+<text x="52.0" y="164.2" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >6</text>
+<line x1="62.0" y1="89.6" x2="620.0" y2="89.6" stroke="#e6e4de"/>
+<text x="52.0" y="94.6" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >8</text>
+<line x1="62.0" y1="20.0" x2="620.0" y2="20.0" stroke="#e6e4de"/>
+<text x="52.0" y="25.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#5f5e5a" text-anchor="end" >10</text>
+<path d="M62.0,20.0 V368.0 H620.0" fill="none" stroke="#1b1b1a" stroke-width="1.2"/>
+<text x="341.0" y="410.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="15" fill="#1b1b1a" text-anchor="middle" font-style="italic">x</text>
+<text x="18.0" y="194.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="15" fill="#1b1b1a" text-anchor="middle" font-style="italic" transform="rotate(-90 18 194.0)">y</text>
+<line x1="62.0" y1="345.7" x2="620.0" y2="145.6" stroke="#5f5e5a" stroke-width="1.6" stroke-dasharray="6 5"/>
+<line x1="62.0" y1="318.4" x2="620.0" y2="118.3" stroke="#b0601a" stroke-width="2.2"/>
+<line x1="62.0" y1="339.9" x2="620.0" y2="139.8" stroke="#1c4f80" stroke-width="2.2"/>
+<circle cx="100.5" cy="326.2" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+<circle cx="196.7" cy="305.4" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+<circle cx="292.9" cy="260.1" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+<circle cx="389.1" cy="228.8" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+<circle cx="485.3" cy="197.5" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+<circle cx="581.5" cy="155.7" r="5" fill="#1b1b1a" stroke="#1b1b1a" stroke-width="1.6"/>
+<circle cx="341.0" cy="54.8" r="5" fill="#ffffff" stroke="#b0601a" stroke-width="1.6"/>
+<line x1="78.0" y1="37" x2="104.0" y2="37" stroke="#5f5e5a" stroke-width="2.2" stroke-dasharray="6 5"/>
+<text x="112.0" y="42.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#1b1b1a" text-anchor="start" >without the outlier</text>
+<line x1="78.0" y1="59" x2="104.0" y2="59" stroke="#b0601a" stroke-width="2.2"/>
+<text x="112.0" y="64.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#1b1b1a" text-anchor="start" >least squares</text>
+<line x1="78.0" y1="81" x2="104.0" y2="81" stroke="#1c4f80" stroke-width="2.2"/>
+<text x="112.0" y="86.0" font-family="Source Sans 3, Helvetica, Arial, sans-serif" font-size="14" fill="#1b1b1a" text-anchor="start" >Huber, k = 1</text>
+</svg>

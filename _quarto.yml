@@ -1,0 +1,38 @@
+project:
+  type: book
+  output-dir: _book
+  resources:
+    - "/chapters/*/data/*"
+
+book:
+  title: "Least Squares"
+  subtitle: "A sample course set in Coursebook"
+  author: "Arman Asgharpoor"
+  date: last-modified
+  date-format: "D MMMM YYYY"
+  search: true
+  page-navigation: true
+  repo-url: https://github.com/Armanasq/coursebook
+  repo-actions: [edit, source, issue]
+  site-url: https://armanasq.github.io/coursebook/
+  open-graph: true
+  sidebar:
+    style: docked
+  page-footer:
+    left: "Set in Coursebook"
+    right: "Text CC BY 4.0, code MIT"
+  chapters:
+    - index.qmd
+    - part: "Fitting"
+      chapters:
+        - chapters/01-fitting-a-line/index.qmd
+        - chapters/02-weights-and-outliers/index.qmd
+  appendices:
+    - chapters/03-components/index.qmd
+    - references.qmd
+
+bibliography: references.bib
+lang: en-GB
+
+format:
+  coursebook-html: default

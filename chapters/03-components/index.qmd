@@ -1,0 +1,228 @@
+---
+description: "Every element a chapter can use, with the markup that produces it"
+---
+
+# The parts of a chapter {#sec-components}
+
+This appendix is for authors. Each section shows the markup of one element and, below it, the element as a reader
+sees it. Everything here is standard Quarto; the template only decides how it looks and behaves.
+
+## Callouts
+
+Five kinds, each with its own colour. Use them for what a reader must not miss, not for emphasis.
+
+````markdown
+::: {.callout-note appearance="simple"}
+## After this chapter you can
+
+- state the result as a task the reader can check
+:::
+````
+
+::: {.callout-note appearance="simple"}
+## After this chapter you can
+
+- state the result as a task the reader can check
+:::
+
+::: {.callout-tip appearance="simple"}
+## Predict before you run
+
+`tip` asks for a prediction or offers a shortcut.
+:::
+
+::: {.callout-warning appearance="simple"}
+## Open check
+
+`warning` reports a known problem: a failed check, a limitation, a result that does not hold everywhere.
+:::
+
+::: {.callout-important appearance="simple"}
+## Important
+
+`important` is for the one fact a chapter depends on.
+:::
+
+::: {.callout-caution appearance="simple"}
+## Caution
+
+`caution` marks a step that can damage data or hardware.
+:::
+
+A callout with `collapse="true"` stays closed until it is clicked. Use it for solutions:
+
+````markdown
+::: {.callout-tip collapse="true"}
+## Solution
+
+The answer, hidden until the reader asks for it.
+:::
+````
+
+::: {.callout-tip collapse="true"}
+## Solution
+
+The answer, hidden until the reader asks for it.
+:::
+
+## Margin notes, footnotes and citations
+
+A margin note sits beside the paragraph it belongs to.
+
+::: {.column-margin}
+This is a margin note. On narrow screens it moves below its paragraph.
+:::
+
+````markdown
+::: {.column-margin}
+This is a margin note.
+:::
+````
+
+A footnote is written `^[text]`; it appears in the margin and as a preview on hover.^[Footnotes are for asides a reader
+can skip.] A citation is written `[@huber1964robust]` and renders as a number that links to the reference list
+[@huber1964robust]. The full entry is set in the margin next to the citation. Each number belongs to one work across
+the whole book, because the bibliography is sorted by author before it is numbered. Several works go in one pair of
+brackets, separated by semicolons: `[@golub2013matrix; @bjorck1996numerical]` gives
+[@golub2013matrix; @bjorck1996numerical].
+
+## Cross-references
+
+Label an element and refer to it with `@`. The reference becomes a link with a preview on hover.
+
+| Element | Label | Reference | Renders as |
+|---|---|---|---|
+| chapter or section | `{#sec-line}` after the heading | `@sec-line` | @sec-line |
+| equation | `{#eq-cost}` after the closing `$$` | `@eq-cost` | @eq-cost |
+| figure | `{#fig-outlier}` after the image | `@fig-outlier` | @fig-outlier |
+| table | `{#tbl-by-hand}` after the caption | `@tbl-by-hand` | @tbl-by-hand |
+
+: Cross-reference labels and how they render. Hover a link in the last column. {#tbl-xref}
+
+## Equations
+
+Inline mathematics is written between single dollar signs, $\hat\theta = \arg\min_\theta S(\theta)$. A numbered
+display equation takes a label after the closing pair:
+
+````markdown
+$$
+\nabla S(\theta) = -2 A^\top (y - A\theta) = 0
+$$ {#eq-gradient}
+````
+
+$$
+\nabla S(\theta) = -2 A^\top (y - A\theta) = 0
+$$ {#eq-gradient}
+
+Multi-line derivations use `aligned` inside one display, so that they keep a single number (@eq-derivation).
+Write degrees as `90^\circ`, not as the character °, so that the line cannot break between the number and the sign.
+
+$$
+\begin{aligned}
+S(\theta) &= (y - A\theta)^\top (y - A\theta) \\
+&= y^\top y - 2\, \theta^\top A^\top y + \theta^\top A^\top A\, \theta
+\end{aligned}
+$$ {#eq-derivation}
+
+A display equation wider than the column scrolls inside it rather than widening the page.
+
+## Code
+
+A file name goes in the bar above the block. Line numbers and numbered annotations are optional.
+The copy button appears when the pointer is over the block.
+
+````markdown
+```{.python filename="residuals.py" code-line-numbers="true"}
+def residuals(x, y, a, b):
+    return y - a - b * x # <1>
+```
+1. One residual per observation, as in @eq-cost.
+````
+
+```{.python filename="residuals.py" code-line-numbers="true"}
+def residuals(x, y, a, b):
+    return y - a - b * x # <1>
+```
+1. One residual per observation, as in @eq-cost.
+
+Inline code is written in backticks: `np.linalg.lstsq`. Keys are written `{{{< kbd Ctrl-C >}}}` and render as {{< kbd Ctrl-C >}}.
+
+## Figures
+
+An image with a caption and a label is a numbered figure. It is never wider than the text column and never enlarged
+past its own size. Clicking it opens every figure of the page as a gallery; the arrow keys move through it.
+
+````markdown
+![Caption, stated as what the reader should see.](figures/outlier.svg){#fig-label}
+````
+
+Two or more images side by side take `layout-ncol`, as @fig-four does:
+
+````markdown
+::: {#fig-pair layout-ncol="2"}
+![Left panel.](a.svg){#fig-pair-a}
+
+![Right panel.](b.svg){#fig-pair-b}
+
+Caption of the pair.
+:::
+````
+
+Give an image the class `.nolightbox` to keep it out of the gallery. Draw plots on a white background: figures are
+set as paper in both the light and the dark theme.
+
+## Tables
+
+A caption follows the table after a colon, with its label. Numbers are set in lining, tabular figures so that columns
+align; right-align numeric columns with `--:`.
+
+````markdown
+| $x_i$ | $r_i$ |
+|--:|--:|
+| 0 | −0.5 |
+
+: Caption. {#tbl-label}
+````
+
+## Tabs
+
+Alternatives a reader chooses between, such as the same code in two languages, go in a tabset.
+
+::: {.panel-tabset}
+### Python
+
+```{.python}
+theta = np.linalg.lstsq(A, y, rcond=None)[0]
+```
+
+### Julia
+
+```{.julia}
+theta = A \ y
+```
+:::
+
+## Diagrams
+
+Mermaid diagrams are drawn in the browser from text.
+
+```{mermaid}
+flowchart LR
+  D[Data] --> F[Fit by least squares]
+  F --> R[Residuals]
+  R -->|large| W[Reweight]
+  W --> F
+  R -->|small| E[Estimate]
+```
+
+## Interactive figures
+
+An `{ojs}` cell runs in the reader's browser and needs nothing at build time. @sec-weights has one; its source shows
+the pattern of inputs, a computation and a plot.
+
+## The landing page and the road map
+
+`index.qmd` uses the classes `.cb-landing`, `.cb-display`, `.cb-lede`, `.cb-actions`, `.cb-facts` and `.cb-anatomy`.
+`{{{< roadmap >}}}` draws the road map from the chapter list in `_quarto.yml`, with each chapter's `description` from its
+front matter, and `{{{< roadmap chapters >}}}` gives the number of chapters. A one-line description of each part is
+read from `roadmap:` in the front matter of the page that holds the map.

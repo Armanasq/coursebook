@@ -1,0 +1,6 @@
+/.quarto/
+/_book/
+/_freeze/
+**/*.quarto_ipynb
+__pycache__/
+.DS_Store

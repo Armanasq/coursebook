@@ -1,0 +1,67 @@
+---
+roadmap:
+  Fitting: "From a line through four points to a fit that ignores a bad one"
+---
+
+# Preface {.unnumbered}
+
+::: {.content-visible when-format="html"}
+::: {.cb-landing}
+::: {.cb-display}
+Fit a model to data, and know how far to trust the fit
+:::
+
+::: {.cb-lede}
+A short course in least squares: the normal equations by hand and in code, weights from measurement noise, and a
+robust loss that stops one bad point from moving the answer. It is also the sample course of the Coursebook template,
+so every element a chapter can use appears somewhere in it.
+:::
+
+::: {.cb-actions}
+[Start with the first chapter](chapters/01-fitting-a-line/index.qmd){.cb-start}
+[Source on GitHub](https://github.com/Armanasq/coursebook)
+[How a chapter is written](chapters/03-components/index.qmd)
+:::
+
+::: {.cb-facts}
+- **{{< roadmap chapters >}}** chapters, each with exercises and worked solutions
+- **1** interactive figure, computed in the browser
+- **3** sources, numbered and linked from the text
+- **0** build dependencies beyond Quarto
+:::
+:::
+:::
+
+This course fits straight lines, because a line is the smallest model in which every idea of least squares already
+appears: a residual, a cost, a closed-form minimum, and the question of which points deserve less weight. Each chapter
+works one example by hand before it writes code, so that the code can be checked against a number you computed
+yourself.
+
+The reader I have in mind knows what a matrix product and a derivative are. Nothing else is assumed.
+
+## How a chapter is organised
+
+Every chapter has the same parts, in this order:
+
+::: {.cb-anatomy}
+- what you can do after the chapter, stated as tasks
+- the prerequisites, named as earlier sections
+- the text, with each equation numbered where it is first used and its source cited beside the paragraph
+- a worked example by hand, then the same computation in code
+- exercises; most ask you to predict a number before you compute it
+:::
+
+## Road map
+
+Each chapter names its prerequisites before its text begins.
+
+{{< roadmap >}}
+
+## Conventions
+
+| Symbol | Meaning |
+|---|---|
+| $x_i, y_i$ | the $i$-th of $n$ observations |
+| $\theta = (a, b)$ | intercept and slope of the line $y = a + bx$ |
+| $r_i = y_i - a - b x_i$ | the residual of observation $i$ |
+| $\hat\theta$ | the estimate that minimises the cost |

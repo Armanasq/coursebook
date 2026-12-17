@@ -1,0 +1,13 @@
+# Changelog
+
+## 1.0.0
+
+First release.
+
+- `coursebook-html` book format: light and dark themes, self-hosted Source Serif 4, Source Sans 3 and Source Code Pro
+- Landing-page classes and the `roadmap` shortcode, which builds the road map and counts from `_quarto.yml`
+- Book-wide IEEE numbering of citations in author order, with links and hover previews
+- One lightbox gallery per page, with captions taken from the rendered figure
+- Code blocks with a file-name bar, copy button, line numbers and annotations
+- Reading-progress rule, back-to-top button and print styles
+- Sample course *Least Squares*, a components appendix and a GitHub Pages workflow

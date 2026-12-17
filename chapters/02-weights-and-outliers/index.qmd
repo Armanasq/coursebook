@@ -1,0 +1,175 @@
+---
+description: "Weights from measurement noise, and the Huber loss solved by reweighting"
+---
+
+# Weights and outliers {#sec-weights}
+
+::: {.callout-note appearance="simple"}
+## After this chapter you can
+
+- weight each observation by the precision of its measurement, and say what the weights assume
+- show how one bad point moves a least-squares fit, and when it moves only the intercept
+- fit a line with the Huber loss by iteratively reweighted least squares, and choose its threshold $k$
+:::
+
+Prerequisites: @sec-line, in particular the normal equations (@eq-normal) and the fit by hand of @sec-by-hand.
+
+## Weighted least squares
+
+When the observations are not equally precise, the cost should trust the precise ones more. Weighted least squares
+gives observation $i$ a weight $w_i > 0$:
+
+$$
+S_w(\theta) = \sum_{i=1}^{n} w_i\, r_i^2 , \qquad A^\top W A\, \theta = A^\top W y , \quad W = \operatorname{diag}(w_1, \dots, w_n).
+$$ {#eq-wls}
+
+If the errors are independent and Gaussian with standard deviations $\sigma_i$, the negative log-likelihood of the
+data is $\tfrac12 \sum_i r_i^2 / \sigma_i^2$ plus a constant, so the maximum-likelihood line is the weighted fit with
+$w_i = 1/\sigma_i^2$. The weights are then a statement about the sensor, not a tuning parameter.
+
+## One bad point {#sec-outlier}
+
+Six points lie close to the line $y = 1 + x$, and a seventh, $(2.5, 9.0)$, does not. Without it, least squares gives
+$\hat a = 1.038$ and $\hat b = 0.991$. With it, the intercept moves to $1.821$ while the slope stays at $0.991$
+(@fig-outlier).
+
+![Six points near $y = 1 + x$ and one outlier, hollow. Least squares (orange) is lifted by the outlier; the Huber fit
+with $k = 1$ (blue) stays close to the fit without it (dashed).](figures/outlier.svg){#fig-outlier}
+
+The slope does not move because the outlier sits at $x = 2.5$, the mean of the other six $x$ values. Its term in the
+numerator of @eq-slope is multiplied by $x_i - \bar x = 0$, so it can only shift the line up. Moved to the end of the
+range it would tilt the line as well; the explorer below lets you try.
+
+## A loss that grows more slowly
+
+Huber replaced the square by a loss that is quadratic near zero and linear beyond a threshold $k$
+[@huber1964robust]:
+
+$$
+\rho_k(r) = \begin{cases} \tfrac12 r^2, & |r| \le k, \\ k\,|r| - \tfrac12 k^2, & |r| > k. \end{cases}
+$$ {#eq-huber}
+
+Its derivative $\psi_k(r) = \rho_k'(r)$ equals $r$ for small residuals and $\pm k$ for large ones, so no single
+observation can pull on the fit with more than a fixed force.
+
+::: {.callout-warning appearance="simple"}
+## $k$ is in the units of $y$
+
+Here the noise scale is treated as known and $k = 1$ is measured in the units of $y$. When the scale is unknown, the
+residuals are divided by an estimate of it before the loss is applied, and $k$ becomes a number of standard
+deviations.
+:::
+
+## Iteratively reweighted least squares
+
+Setting the derivative of $\sum_i \rho_k(r_i)$ to zero gives the weighted normal equations of @eq-wls with weights
+$w_i = \psi_k(r_i) / r_i = \min(1, k / |r_i|)$. The weights depend on the residuals, which depend on the fit, so the
+fit is repeated with updated weights until they stop changing:
+
+```{.python filename="irls.py" code-line-numbers="true"}
+import numpy as np
+
+
+def weighted_fit(x, y, w):
+    A = np.column_stack([np.ones_like(x), x])
+    sw = np.sqrt(w)
+    return np.linalg.lstsq(A * sw[:, None], y * sw, rcond=None)[0]
+
+
+def huber_fit(x, y, k, tolerance=1e-12, iterations=100):
+    w = np.ones_like(y)
+    for _ in range(iterations):
+        a, b = weighted_fit(x, y, w)
+        r = np.abs(y - a - b * x)
+        updated = np.minimum(1.0, k / np.maximum(r, k))
+        if np.max(np.abs(updated - w)) < tolerance:
+            return np.array([a, b]), w
+        w = updated
+    raise RuntimeError("weights did not converge")
+
+
+x = np.array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 2.5])
+y = np.array([1.2, 1.8, 3.1, 4.0, 4.9, 6.1, 9.0])
+theta, w = huber_fit(x, y, k=1.0)
+print(np.round(theta, 3), np.round(w, 3))
+```
+
+It prints `[1.205 0.991] [1.    1.    1.    1.    1.    1.    0.188]`. The six good points keep full weight; the
+outlier keeps 0.188 of its weight, and the intercept falls from 1.821 to 1.205. Line 6 scales each row by
+$\sqrt{w_i}$, which turns the weighted problem into an ordinary one that `lstsq` can solve without forming
+$A^\top W A$.
+
+## Explore the fit
+
+Drag the outlier and change $k$. The figure recomputes both fits in the browser with the same algorithm as
+`irls.py`.
+
+```{ojs}
+//| echo: false
+viewof outlierY = Inputs.range([0, 14], {value: 9, step: 0.1, label: "Outlier y"})
+viewof outlierX = Inputs.range([0, 5], {value: 2.5, step: 0.1, label: "Outlier x"})
+viewof k = Inputs.range([0.25, 4], {value: 1, step: 0.05, label: "Huber k"})
+```
+
+```{ojs}
+//| echo: false
+clean = [[0, 1.2], [1, 1.8], [2, 3.1], [3, 4.0], [4, 4.9], [5, 6.1]]
+points = [...clean, [outlierX, outlierY]]
+fit = (data, weights) => {
+  const w = weights ?? data.map(() => 1)
+  const total = w.reduce((s, v) => s + v, 0)
+  const mx = data.reduce((s, [x], i) => s + w[i] * x, 0) / total
+  const my = data.reduce((s, [, y], i) => s + w[i] * y, 0) / total
+  const sxy = data.reduce((s, [x, y], i) => s + w[i] * (x - mx) * (y - my), 0)
+  const sxx = data.reduce((s, [x], i) => s + w[i] * (x - mx) ** 2, 0)
+  const b = sxy / sxx
+  return {a: my - b * mx, b}
+}
+huber = (data, k) => {
+  let w = data.map(() => 1)
+  for (let iteration = 0; iteration < 200; iteration++) {
+    const {a, b} = fit(data, w)
+    const updated = data.map(([x, y]) => Math.min(1, k / Math.max(Math.abs(y - a - b * x), k)))
+    if (Math.max(...updated.map((v, i) => Math.abs(v - w[i]))) < 1e-12) return {a, b, w: updated}
+    w = updated
+  }
+  throw new Error("weights did not converge")
+}
+ordinary = fit(points)
+robust = huber(points, k)
+line = ({a, b}, name) => [-0.4, 5.4].map(x => ({x, y: a + b * x, name}))
+Plot.plot({
+  width: 640, height: 400, marginLeft: 46, marginBottom: 42,
+  style: {background: "#ffffff", color: "#1b1b1a", fontSize: "13px"},
+  x: {domain: [-0.4, 5.4], label: "x", grid: true},
+  y: {domain: [0, 14], label: "y", grid: true},
+  color: {domain: ["without the outlier", "least squares", "Huber"], range: ["#8a8984", "#b0601a", "#1c4f80"], legend: true},
+  marks: [
+    Plot.line(line(fit(clean), "without the outlier"), {x: "x", y: "y", stroke: "name", strokeDasharray: "6 5", strokeWidth: 1.6}),
+    Plot.line(line(ordinary, "least squares"), {x: "x", y: "y", stroke: "name", strokeWidth: 2.2}),
+    Plot.line(line(robust, "Huber"), {x: "x", y: "y", stroke: "name", strokeWidth: 2.2}),
+    Plot.dot(clean, {x: d => d[0], y: d => d[1], r: 4.5, fill: "#1b1b1a"}),
+    Plot.dot([[outlierX, outlierY]], {x: d => d[0], y: d => d[1], r: 5, stroke: "#b0601a", strokeWidth: 1.8, fill: "#ffffff"})
+  ]
+})
+```
+
+```{ojs}
+//| echo: false
+md`Least squares: intercept ${ordinary.a.toFixed(3)}, slope ${ordinary.b.toFixed(3)}. Huber: intercept ${robust.a.toFixed(3)}, slope ${robust.b.toFixed(3)}, outlier weight ${robust.w[6].toFixed(3)}.`
+```
+
+## Exercises
+
+1. Derive @eq-wls by differentiating $S_w$, as @sec-line did for @eq-cost.
+2. Move the outlier to $x = 5$ in the explorer. Before you move it, predict whether the Huber slope stays near 0.991.
+3. With the outlier at $(2.5, 9.0)$, predict the outlier's weight for $k = 2$, then read it off the explorer.
+
+::: {.callout-tip collapse="true"}
+## Solutions
+
+2. It does not: with $k = 1$ the Huber slope becomes $1.134$. At $x = 5$ the outlier shares the largest leverage with
+   the point $(5, 6.1)$, and by tilting, the line shrinks its residual to $2.48$, so it keeps a weight of $0.403$. Huber
+   limits the force of each residual, not the leverage of its $x$.
+3. The fit settles where the outlier's residual is $5.15$, so its weight is $2 / 5.15 \approx 0.388$.
+:::

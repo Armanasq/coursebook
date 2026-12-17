@@ -1,0 +1,8 @@
+---
+title: "Page not found"
+---
+
+::: {.cb-404}
+This address is not part of the course. It may come from an earlier edition, in which chapters had other names.
+The [road map](index.qmd#road-map) lists every chapter, and the search box finds a section by any word in it.
+:::
