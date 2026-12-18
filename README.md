@@ -20,7 +20,7 @@ supports, and its appendix [The parts of a chapter](chapters/03-components/index
 | Citations | IEEE-style numbers assigned once for the whole book in author order, so a source has the same number in every chapter; citations link to the entry and preview it on hover |
 | Notes | Callouts in five kinds, margin notes, footnotes shown in a popup |
 | Links | Underlined in the accent colour; links that leave the site carry ↗ and open in a new tab |
-| GitHub | Repository icon, Edit / View source / Report an issue links on every page, and a workflow that publishes to GitHub Pages |
+| GitHub | Repository icon, Edit / View source / Report an issue links on every page, a workflow that publishes to GitHub Pages, and one that keeps the course on the release it selects |
 | Typography | Source Serif 4, Source Sans 3 and Source Code Pro, served from the site itself, latin and latin-ext subsets |
 | Print | Navigation and controls are removed; figures, tables, callouts and code are kept whole across page breaks |
 
@@ -29,7 +29,8 @@ supports, and its appendix [The parts of a chapter](chapters/03-components/index
 ### From GitHub
 
 1. Press **Use this template** on this repository and create the course repository.
-2. In the new repository open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. In the new repository open **Settings → Pages** and set **Source** to **GitHub Actions**. Under **Settings → Actions →
+   General**, give workflows read and write permission and allow them to create pull requests, which the updater needs.
 3. Edit `_quarto.yml`: `title`, `author`, `repo-url`, `site-url`, `page-footer` and the chapter list.
 4. Replace the chapters under `chapters/`, the bibliography `references.bib` and the landing text in `index.qmd`.
 5. Push to `main`. The workflow in `.github/workflows/publish.yml` renders the book and deploys it to
@@ -42,7 +43,8 @@ quarto use template Armanasq/coursebook
 ```
 
 Quarto asks for a directory and copies the extension, the sample course and the configuration. It does not copy hidden
-files, so the publishing workflow and `.gitignore` are missing. Copy them from this repository if the course will be published with GitHub Actions.
+files, so `.github/` (publishing, updates and the version file) and `.gitignore` are missing. Copy them from this repository
+if the course will be published and updated with GitHub Actions.
 
 ## Add the format to an existing course
 
@@ -63,17 +65,9 @@ Remove any `theme`, `css` or `include-after-body` the project sets for HTML, or 
 styles. Options under `coursebook-html` override the format's defaults, for example `toc-depth: 3` or `number-depth: 3`.
 A PDF format can sit next to it unchanged.
 
-To pin a release, and later to update:
-
-```bash
-quarto add Armanasq/coursebook@v1.0.0
-```
-
-```bash
-quarto update extension Armanasq/coursebook
-```
-
-Commit `_extensions/` with the course. The extension is then part of the repository, and a later release changes the course only when it is updated.
+To keep the course on the current release automatically, copy `.github/coursebook.yml` and
+`.github/workflows/update.yml` from this repository into the course (see [Updates](#updates)). Commit `_extensions/`
+with the course in either case.
 
 ## Writing a chapter
 
@@ -175,8 +169,98 @@ chapters/                   one folder per chapter
 references.bib, .qmd        bibliography and its page
 404.qmd                     page for unknown addresses
 tools/figures.py            draws the sample figures
-.github/workflows/          render and deploy to GitHub Pages
+.github/coursebook.yml      release and Quarto version the course uses
+.github/actions/update/     the updater: selects, verifies and installs a release
+.github/workflows/          publish, update, and release (template only)
 ```
+
+## Updates
+
+A course keeps its own copy of the format in `_extensions/coursebook`, committed with the course. A release of
+Coursebook reaches a course only through a commit in that course's repository, so every published version of the course
+can be rebuilt exactly. The site never loads the format from elsewhere at run time.
+
+### Choosing the version
+
+Each course selects its release in `.github/coursebook.yml`:
+
+```yaml
+source: "https://github.com/Armanasq/coursebook"
+version: "1"
+quarto: "1.11.9"
+mode: "pull-request"
+```
+
+| Key | Meaning |
+|---|---|
+| `version` | `"1"` follows every 1.x.y release; `"1.2"` takes fixes to 1.2 only; `"1.2.3"` stays on that release. The newest release matching the prefix is installed, so a lower value is a downgrade |
+| `quarto` | The Quarto release used to render, both by the updater and by the publishing workflow |
+| `mode` | `pull-request` opens a pull request with the change log for review; `commit` commits to `main` and publishes at once |
+| `source` | The repository the releases come from |
+
+Every key is required. An unknown key, a malformed version or an unknown mode stops the update with an error.
+
+### What the update workflow does
+
+`.github/workflows/update.yml` runs every Monday, when it is started by hand, and on every push that changes
+`.github/coursebook.yml`. Changing `version` and pushing is therefore enough to move a course to another release. The workflow then:
+
+1. lists the release tags of `source` and selects the newest one matching `version`;
+2. stops if that release is already installed;
+3. compares `_extensions/coursebook` with the release it claims to be, and stops if any file was edited, added or removed;
+4. replaces `_extensions/coursebook` with the selected release and renders the whole course with the pinned Quarto;
+5. if the render succeeds, commits and starts `publish.yml`, or opens a pull request titled, for example,
+   "Update Coursebook 1.2.0 → 1.3.0" with the change-log entries in between. An open update pull request for an older release is closed.
+
+Only `_extensions/coursebook` is changed. Chapters, `_quarto.yml` and course styles are never touched, and a failed render
+leaves the repository as it was.
+
+For the workflow to work, open the course repository's **Settings → Actions → General**:
+
+- under **Workflow permissions**, allow **Read and write permissions**;
+- for `pull-request` mode, also tick **Allow GitHub Actions to create and approve pull requests**.
+
+`commit` mode cannot push to a protected `main` branch; use `pull-request` mode there. GitHub disables scheduled
+workflows in a public repository after 60 days without activity. A course left that long then stops checking on Mondays,
+but a push to `.github/coursebook.yml` or a manual run still updates it.
+
+### What a version number promises
+
+| Release | May change | Course action needed |
+|---|---|---|
+| Patch, 1.2.**3** | Fixes to the rendering of existing elements | None |
+| Minor, 1.**3**.0 | New elements and options, refinements of spacing, colour and type | None |
+| Major, **2**.0.0 | Renamed or removed classes, shortcode arguments or front-matter keys; changed defaults; a newer minimum Quarto | Read the change log; the course follows only after `version` is set to `"2"` |
+
+The public interface covered by this promise is the format name `coursebook-html`, the `.cb-*` classes, the
+`--cb-*` custom properties, the `roadmap` shortcode and its arguments, the `roadmap` and `description` front-matter keys,
+and the options set in `_extension.yml`. Anything else, such as the exact markup Quarto generates, is not covered.
+
+### Adapting the look without editing the format
+
+Files in `_extensions/coursebook` must stay as released, or the next update stops. A course changes its look in a
+stylesheet of its own, which Quarto loads after the format's:
+
+```yaml
+format:
+  coursebook-html:
+    css: course.css
+```
+
+```css
+body.quarto-light { --cb-accent: #7a2e2e; }
+body.quarto-dark { --cb-accent: #d99a9a; }
+```
+
+A change that every course would want belongs in Coursebook itself, as a new release.
+
+### Releasing a new version
+
+In this repository, a pull request that changes `_extensions/` or `.github/actions/` must raise `version` in
+`_extensions/coursebook/_extension.yml` and add a matching `## X.Y.Z` section to `CHANGELOG.md`. The release workflow
+checks both. When the pull request is merged into `main`, the workflow renders the sample course, tags `vX.Y.Z`,
+creates a GitHub release from the change-log section and moves the major tag `vX`. The courses' update workflows pick the release up on their next run.
+These release steps run only while this repository is marked as a template, so courses created from it do not run them.
 
 ## Notes
 

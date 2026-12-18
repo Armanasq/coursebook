@@ -11,3 +11,7 @@ First release.
 - Code blocks with a file-name bar, copy button, line numbers and annotations
 - Reading-progress rule, back-to-top button and print styles
 - Sample course *Least Squares*, a components appendix and a GitHub Pages workflow
+- Update action and workflow: a course selects a release line in `.github/coursebook.yml`, and the release is verified,
+  rendered and committed or proposed as a pull request
+- Release workflow: a version raised on `main` is tagged, released and moves the major tag
+- Quarto version pinned in `.github/coursebook.yml` and used by every workflow

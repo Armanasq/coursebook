@@ -1,0 +1,58 @@
+name: Update Coursebook
+description: Installs the Coursebook release selected in the course configuration, renders the course, then commits the release or opens a pull request.
+inputs:
+  config:
+    description: Path of the Coursebook configuration file
+    required: true
+  publish-workflow:
+    description: File name of the workflow that publishes the site, started after a direct commit
+    required: true
+  token:
+    description: Token with contents, pull-requests and actions write permission
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: resolve
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/update.py" "${{ inputs.config }}" "$RUNNER_TEMP/coursebook-body.md"
+    - if: steps.resolve.outputs.changed == 'true'
+      uses: quarto-dev/quarto-actions/setup@v2
+      with:
+        version: ${{ steps.resolve.outputs.quarto }}
+    - if: steps.resolve.outputs.changed == 'true'
+      shell: bash
+      run: quarto render
+    - if: steps.resolve.outputs.changed == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        MODE: ${{ steps.resolve.outputs.mode }}
+        TITLE: ${{ steps.resolve.outputs.title }}
+        TARGET: ${{ steps.resolve.outputs.to }}
+        BODY: ${{ runner.temp }}/coursebook-body.md
+        PUBLISH: ${{ inputs.publish-workflow }}
+        BASE: ${{ github.ref_name }}
+      run: |
+        set -euo pipefail
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add --all _extensions/coursebook
+        if [ "$MODE" = commit ]; then
+          git commit --quiet --file - <<< "$TITLE"$'\n\n'"$(cat "$BODY")"
+          git push origin "HEAD:$BASE"
+          gh workflow run "$PUBLISH" --ref "$BASE"
+          exit 0
+        fi
+        branch="coursebook/v$TARGET"
+        git switch --quiet --create "$branch"
+        git commit --quiet --message "$TITLE"
+        git push --force origin "$branch"
+        for stale in $(gh pr list --state open --base "$BASE" --json headRefName --jq '.[].headRefName | select(startswith("coursebook/v"))'); do
+          if [ "$stale" != "$branch" ]; then gh pr close "$stale" --delete-branch --comment "Replaced by Coursebook $TARGET."; fi
+        done
+        if gh pr view "$branch" --json state --jq .state | grep -qx OPEN; then
+          gh pr edit "$branch" --title "$TITLE" --body-file "$BODY"
+        else
+          gh pr create --base "$BASE" --head "$branch" --title "$TITLE" --body-file "$BODY"
+        fi

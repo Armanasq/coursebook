@@ -19,7 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - id: quarto
+        run: |
+          version=$(sed -n 's/^quarto: "\([0-9][0-9.]*\)"$/\1/p' .github/coursebook.yml)
+          test -n "$version" || { echo "quarto is not set in .github/coursebook.yml"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: ${{ steps.quarto.outputs.version }}
       - run: quarto render
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
