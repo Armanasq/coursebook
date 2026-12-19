@@ -260,7 +260,7 @@ In this repository, a pull request that changes `_extensions/` or `.github/actio
 `_extensions/coursebook/_extension.yml` and add a matching `## X.Y.Z` section to `CHANGELOG.md`. The release workflow
 checks both. When the pull request is merged into `main`, the workflow renders the sample course, tags `vX.Y.Z`,
 creates a GitHub release from the change-log section and moves the major tag `vX`. The courses' update workflows pick the release up on their next run.
-These release steps run only while this repository is marked as a template, so courses created from it do not run them.
+These release steps run only in `Armanasq/coursebook`, and the update workflow runs everywhere else, so a course created from the template keeps the updater and never releases.
 The workflow can also be started by hand from the Actions tab, which tags the current version of `main` if it has no tag yet.
 
 ## Notes

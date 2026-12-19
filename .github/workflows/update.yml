@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   update:
+    if: github.repository != 'Armanasq/coursebook'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
