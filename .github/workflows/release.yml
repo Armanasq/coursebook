@@ -56,8 +56,8 @@ jobs:
           fi
           awk -v heading="## $version" '$0 == heading { keep = 1; next } /^## / { keep = 0 } keep' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           test -s "$RUNNER_TEMP/notes.md" || { echo "CHANGELOG.md has no section ## $version"; exit 1; }
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
           git tag --annotate "$tag" --message "Coursebook $version"
           git push origin "$tag"
           gh release create "$tag" --title "Coursebook $version" --notes-file "$RUNNER_TEMP/notes.md"

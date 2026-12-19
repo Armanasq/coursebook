@@ -35,8 +35,8 @@ runs:
         BASE: ${{ github.ref_name }}
       run: |
         set -euo pipefail
-        git config user.name "github-actions[bot]"
-        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git config user.name "$GITHUB_ACTOR"
+        git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
         git add --all _extensions/coursebook
         if [ "$MODE" = commit ]; then
           git commit --quiet --file - <<< "$TITLE"$'\n\n'"$(cat "$BODY")"
