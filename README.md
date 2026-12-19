@@ -24,7 +24,7 @@ supports, and its appendix [The parts of a chapter](chapters/03-components/index
 | Citations | IEEE-style numbers assigned once for the whole book in author order, so a source has the same number in every chapter; citations link to the entry and preview it on hover |
 | Notes | Callouts in five kinds, set as a coloured rule with a title and no box; margin notes; footnotes shown in a popup |
 | Links | Underlined in the accent colour; links that leave the site carry ↗ and open in a new tab |
-| GitHub | Repository icon, Edit / View source / Report an issue links on every page, a workflow that publishes to GitHub Pages, and one that keeps the course on the release it selects |
+| GitHub | A Source link (and PDF, EPUB or other downloads, named by file type) in the running head, Edit / View source / Report an issue links on every page, a workflow that publishes to GitHub Pages, and one that keeps the course on the release it selects |
 | Typography | Source Serif 4 for everything but code, Source Code Pro for code, served from the site itself, latin and latin-ext subsets |
 | Print | Navigation and controls are removed; figures, tables, callouts and code are kept whole across page breaks |
 
@@ -172,7 +172,7 @@ _extensions/coursebook/
 ├── coursebook-light.scss   colours, fonts and Bootstrap variables, light
 ├── coursebook-dark.scss    the same, dark
 ├── coursebook.css          layout and components
-├── coursebook.html         places search and tools in the running head, section list, figure labels
+├── coursebook.html         places search and tools in the running head, section list, figure labels, maths in search results
 ├── coursebook.lua          running head; puts every image of a page in one gallery
 ├── roadmap.lua             the roadmap shortcode
 ├── numeric.csl             citation style

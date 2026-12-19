@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.1
+
+- Running head: the repository and download links are named Source, PDF, EPUB and so on, taken from `repo-url` and
+  the file type; the part is dropped below 992 px and search shrinks to its icon, so the head keeps to one row on
+  tablets and two on phones
+- Pages without margin notes (landing page, road map, references) are centred between 992 and 1200 px
+- Section list: no longer overlaps the first section heading
+- Margin notes set inline below 992 px no longer overlap the following paragraph
+- Search: placeholder text, square serif panel aligned with the head, the selected result tinted rather than filled
+  blue, and maths in results typeset
+- Lightbox: opaque page-coloured overlay and hairline controls; the dark-mode switch is a text label
+
 ## 2.0.0
 
 The page is now set as a book page rather than a documentation site.
