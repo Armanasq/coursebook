@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 KEYS = ("source", "version", "quarto", "mode")
+OPTIONAL = {"render": "quarto render"}
 MODES = ("commit", "pull-request")
 TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 CONSTRAINT = re.compile(r"\d+(\.\d+){0,2}")
@@ -27,8 +28,8 @@ def read_config(path):
         if not match:
             raise UpdateError(f'{path}:{number}: expected a line of the form key: "value"')
         key, value = match.groups()
-        if key not in KEYS:
-            raise UpdateError(f"{path}:{number}: unknown key {key}; the keys are {', '.join(KEYS)}")
+        if key not in KEYS and key not in OPTIONAL:
+            raise UpdateError(f"{path}:{number}: unknown key {key}; the keys are {', '.join((*KEYS, *OPTIONAL))}")
         if key in config:
             raise UpdateError(f"{path}:{number}: {key} is set twice")
         config[key] = value
@@ -39,6 +40,9 @@ def read_config(path):
         raise UpdateError(f'{path}: version must be "MAJOR", "MAJOR.MINOR" or "MAJOR.MINOR.PATCH", not "{config["version"]}"')
     if config["mode"] not in MODES:
         raise UpdateError(f"{path}: mode must be {' or '.join(MODES)}, not {config['mode']}")
+    config = {**OPTIONAL, **config}
+    if config["render"].split()[:2] != ["quarto", "render"]:
+        raise UpdateError(f'{path}: render must be a quarto render command, not "{config["render"]}"')
     return config
 
 
@@ -138,13 +142,13 @@ def update(config_path, body_path):
     repository = os.environ.get("GITHUB_REPOSITORY")
     if repository and config["source"].rstrip("/").removesuffix(".git").lower() == f"https://github.com/{repository}".lower():
         print(f"{repository} is the source of Coursebook; nothing to update")
-        outputs({"changed": "false", "quarto": config["quarto"], "mode": config["mode"]})
+        outputs({"changed": "false"})
         return
     target = select(released_versions(config["source"]), config["version"])
     installed = declared_version(EXTENSION) if EXTENSION.exists() else None
     if installed == target:
         print(f"Coursebook {text(target)} is installed, the newest release matching {config['version']}")
-        outputs({"changed": "false", "quarto": config["quarto"], "mode": config["mode"]})
+        outputs({"changed": "false"})
         return
     with tempfile.TemporaryDirectory() as scratch:
         scratch = Path(scratch)
@@ -168,10 +172,10 @@ def update(config_path, body_path):
     lines = [f"Selected by `version: \"{config['version']}\"` in `{config_path}`, from {config['source']}.", ""]
     if tested and tested != config["quarto"]:
         lines += [f"Release {text(target)} is tested with Quarto {tested}; this course pins Quarto {config['quarto']}.", ""]
-    lines += ["The course rendered without errors with this release.", "", notes]
+    lines += [f"`{config['render']}` finished without errors with this release.", "", notes]
     Path(body_path).write_text("\n".join(lines))
     print(title)
-    outputs({"changed": "true", "from": text(installed) if installed else "", "to": text(target), "title": title, "quarto": config["quarto"], "mode": config["mode"]})
+    outputs({"changed": "true", "from": text(installed) if installed else "", "to": text(target), "title": title, "quarto": config["quarto"], "mode": config["mode"], "render": config["render"]})
 
 
 if __name__ == "__main__":

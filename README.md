@@ -197,8 +197,9 @@ mode: "pull-request"
 | `quarto` | The Quarto release used to render, both by the updater and by the publishing workflow |
 | `mode` | `pull-request` opens a pull request with the change log for review; `commit` commits to `main` and publishes at once |
 | `source` | The repository the releases come from |
+| `render` | Optional. The command that renders the course to check a release, `quarto render` unless set; for example `quarto render --profile coursebook --to coursebook-html` for a course that also builds a PDF |
 
-Every key is required. An unknown key, a malformed version or an unknown mode stops the update with an error.
+Every key except `render` is required. An unknown key, a malformed version or an unknown mode stops the update with an error.
 
 ### What the update workflow does
 
@@ -208,7 +209,7 @@ Every key is required. An unknown key, a malformed version or an unknown mode st
 1. lists the release tags of `source` and selects the newest one matching `version`;
 2. stops if that release is already installed;
 3. compares `_extensions/coursebook` with the release it claims to be, and stops if any file was edited, added or removed;
-4. replaces `_extensions/coursebook` with the selected release and renders the whole course with the pinned Quarto;
+4. replaces `_extensions/coursebook` with the selected release and runs the `render` command with the pinned Quarto;
 5. if the render succeeds, commits and starts `publish.yml`, or opens a pull request titled, for example,
    "Update Coursebook 1.2.0 → 1.3.0" with the change-log entries in between. An open update pull request for an older release is closed.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Update action: an optional `render` key in `.github/coursebook.yml` sets the command that checks a release before it is
+  installed, for courses whose plain `quarto render` also builds formats CI cannot, such as PDF
+- Update action: `publish-workflow` is required only in `commit` mode
+
 ## 1.0.0
 
 First release.
