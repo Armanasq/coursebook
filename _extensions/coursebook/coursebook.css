@@ -226,6 +226,8 @@ body.docked .page-columns, body.docked.slimcontent .page-columns, body.docked.fu
     grid-template-columns: [screen-start] minmax(1.5rem, 1fr) [screen-start-inset page-start page-start-inset body-start-outset body-start body-content-start] minmax(0, 36rem) [body-content-end body-end body-end-outset page-end-inset page-end] minmax(1.5rem, 1fr) [screen-end-inset screen-end];
   }
   body.docked:not(:has(main .column-margin, main aside, main .margin-aside)) .cb-head, body.docked:not(:has(main .column-margin, main aside, main .margin-aside)) .nav-footer { width: min(36rem, 100% - 3rem); }
+  body.docked:not(:has(main .column-margin, main aside, main .margin-aside)) .cb-head-part { display: none; }
+  body.docked:not(:has(main .column-margin, main aside, main .margin-aside)) .cb-head #quarto-search { width: 7rem; }
 }
 
 .page-navigation { border-top: 1px solid var(--cb-rule); padding-top: 1rem; margin-top: 4rem; font-size: .88rem; }

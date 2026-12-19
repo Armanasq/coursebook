@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+
+- Running head: on pages without margin notes between 992 and 1200 px the part is dropped and the search field
+  narrowed, so a long course title with Source and PDF links stays on one row
+
 ## 2.0.1
 
 - Running head: the repository and download links are named Source, PDF, EPUB and so on, taken from `repo-url` and
