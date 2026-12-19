@@ -1,8 +1,3 @@
----
-roadmap:
-  Fitting: "From a line through four points to a fit that ignores a bad one"
----
-
 # Preface {.unnumbered}
 
 ::: {.content-visible when-format="html"}
@@ -20,7 +15,7 @@ so every element a chapter can use appears somewhere in it.
 ::: {.cb-actions}
 [Start with the first chapter](chapters/01-fitting-a-line/index.qmd){.cb-start}
 [Source on GitHub](https://github.com/Armanasq/coursebook)
-[How a chapter is written](chapters/03-components/index.qmd)
+[Road map](roadmap.qmd)
 :::
 
 ::: {.cb-facts}
@@ -50,12 +45,6 @@ Every chapter has the same parts, in this order:
 - a worked example by hand, then the same computation in code
 - exercises; most ask you to predict a number before you compute it
 :::
-
-## Road map
-
-Each chapter names its prerequisites before its text begins.
-
-{{< roadmap >}}
 
 ## Conventions
 

@@ -1,8 +1,10 @@
 # Coursebook
 
 A Quarto book format for university-style courses: long chapters, numbered equations, figures, code, exercises and a
-bibliography. The format is meant for reading and study. It avoids decoration: one serif text face, a single
-blue accent, hairline rules, and numbering that readers can cite ("Equation 2.3", "Figure 1.1", "[4]").
+bibliography. The format is meant for reading and study. It is set like a printed textbook rather than a documentation site: one serif face for
+text and interface, a running head instead of an application bar, the chapter's own sections in the left margin, notes and
+citations in the right margin, hairline rules, a single blue accent for links, and numbering that readers can cite
+("Equation 2.3", "Figure 1.1", "[4]").
 
 The repository is the template and a sample course in one. The sample, *Least Squares*, uses every element the format
 supports, and its appendix [The parts of a chapter](chapters/03-components/index.qmd) gives the markup for each one.
@@ -11,17 +13,19 @@ supports, and its appendix [The parts of a chapter](chapters/03-components/index
 
 | Area | Behaviour |
 |---|---|
-| Landing page | Display line, lede, action links, a row of facts and a road map generated from `_quarto.yml` |
-| Navigation | Docked sidebar with parts and appendices, an "In this chapter" list, Previous/Next links, a reading-progress rule and a back-to-top button |
-| Headings | Chapter label above the title; section numbers hang in the left margin on wide screens |
+| Landing page | Display line, lede, action links and a row of facts |
+| Road map | A page of its own, generated from `_quarto.yml`: parts, chapters with their descriptions, appendices |
+| Page layout | Three columns on wide screens (sections 10 rem, text 36 rem, notes 14 rem); text and notes from 992 px; one column on phones with notes under their paragraph |
+| Navigation | A running head with the course title, the current part, the road map, search, source and dark mode; the chapter's sections in the left margin, or as a list under the introduction on narrow screens; Previous/Next at the foot |
+| Headings | Chapter and section numbers set before the title in the muted colour |
 | Mathematics | MathJax, numbered display equations, cross-references with a preview on hover, horizontal scroll for wide equations on phones |
 | Figures | Width fitted to the text column, one lightbox gallery per page, captions labelled "Figure N", white backgrounds kept in dark mode |
 | Code | Syntax highlighting for light and dark, a file-name bar, a copy button, line numbers and numbered annotations |
 | Citations | IEEE-style numbers assigned once for the whole book in author order, so a source has the same number in every chapter; citations link to the entry and preview it on hover |
-| Notes | Callouts in five kinds, margin notes, footnotes shown in a popup |
+| Notes | Callouts in five kinds, set as a coloured rule with a title and no box; margin notes; footnotes shown in a popup |
 | Links | Underlined in the accent colour; links that leave the site carry ↗ and open in a new tab |
 | GitHub | Repository icon, Edit / View source / Report an issue links on every page, a workflow that publishes to GitHub Pages, and one that keeps the course on the release it selects |
-| Typography | Source Serif 4, Source Sans 3 and Source Code Pro, served from the site itself, latin and latin-ext subsets |
+| Typography | Source Serif 4 for everything but code, Source Code Pro for code, served from the site itself, latin and latin-ext subsets |
 | Print | Navigation and controls are removed; figures, tables, callouts and code are kept whole across page breaks |
 
 ## Start a new course
@@ -97,7 +101,17 @@ figures) is shown with its markup in appendix A of the sample course.
 ### Landing page and road map
 
 The landing block in `index.qmd` uses these classes: `.cb-landing`, `.cb-display`, `.cb-lede`, `.cb-actions` (a link
-with `.cb-start` becomes the primary button) and `.cb-facts`.
+with `.cb-start` is set as the primary link) and `.cb-facts`.
+
+The road map is a page of its own, `roadmap.qmd`, listed in `book.chapters` after `index.qmd`. The running head links to
+it when `_quarto.yml` names it:
+
+```yaml
+coursebook:
+  roadmap: roadmap.qmd
+```
+
+The render stops with an error if the named file does not exist. Without the key the running head has no road-map link.
 
 The `roadmap` shortcode reads the parts, chapters and appendices from `_quarto.yml`:
 
@@ -158,13 +172,14 @@ _extensions/coursebook/
 ├── coursebook-light.scss   colours, fonts and Bootstrap variables, light
 ├── coursebook-dark.scss    the same, dark
 ├── coursebook.css          layout and components
-├── coursebook.html         progress rule, back-to-top, figure labels
-├── coursebook.lua          puts every image of a page in one gallery
+├── coursebook.html         places search and tools in the running head, section list, figure labels
+├── coursebook.lua          running head; puts every image of a page in one gallery
 ├── roadmap.lua             the roadmap shortcode
 ├── numeric.csl             citation style
 ├── fonts.css, fonts/       self-hosted fonts and their licence
 _quarto.yml                 book configuration
-index.qmd                   landing page and road map
+index.qmd                   landing page
+roadmap.qmd                 road map
 chapters/                   one folder per chapter
 references.bib, .qmd        bibliography and its page
 404.qmd                     page for unknown addresses
@@ -186,7 +201,7 @@ Each course selects its release in `.github/coursebook.yml`:
 
 ```yaml
 source: "https://github.com/Armanasq/coursebook"
-version: "1"
+version: "2"
 quarto: "1.11.9"
 mode: "pull-request"
 ```
@@ -235,7 +250,7 @@ but a push to `.github/coursebook.yml` or a manual run still updates it.
 
 The public interface covered by this promise is the format name `coursebook-html`, the `.cb-*` classes, the
 `--cb-*` custom properties, the `roadmap` shortcode and its arguments, the `roadmap` and `description` front-matter keys,
-and the options set in `_extension.yml`. Anything else, such as the exact markup Quarto generates, is not covered.
+the `coursebook.roadmap` project key, and the options set in `_extension.yml`. Anything else, such as the exact markup Quarto generates, is not covered.
 
 ### Adapting the look without editing the format
 

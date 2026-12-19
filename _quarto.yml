@@ -23,6 +23,7 @@ book:
     right: "Text CC BY 4.0, code MIT"
   chapters:
     - index.qmd
+    - roadmap.qmd
     - part: "Fitting"
       chapters:
         - chapters/01-fitting-a-line/index.qmd
@@ -30,6 +31,9 @@ book:
   appendices:
     - chapters/03-components/index.qmd
     - references.qmd
+
+coursebook:
+  roadmap: roadmap.qmd
 
 bibliography: references.bib
 lang: en-GB

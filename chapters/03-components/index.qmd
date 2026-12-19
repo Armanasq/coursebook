@@ -225,4 +225,5 @@ the pattern of inputs, a computation and a plot.
 `index.qmd` uses the classes `.cb-landing`, `.cb-display`, `.cb-lede`, `.cb-actions`, `.cb-facts` and `.cb-anatomy`.
 `{{{< roadmap >}}}` draws the road map from the chapter list in `_quarto.yml`, with each chapter's `description` from its
 front matter, and `{{{< roadmap chapters >}}}` gives the number of chapters. A one-line description of each part is
-read from `roadmap:` in the front matter of the page that holds the map.
+read from `roadmap:` in the front matter of the page that holds the map. The map has a page of its own, `roadmap.qmd`,
+which the running head links to when `_quarto.yml` sets `coursebook: roadmap: roadmap.qmd`.

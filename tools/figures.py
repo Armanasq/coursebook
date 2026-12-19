@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INK, MUTE, GRID, BLUE, ORANGE = "#1b1b1a", "#5f5e5a", "#e6e4de", "#1c4f80", "#b0601a"
-FONT = "Source Sans 3, Helvetica, Arial, sans-serif"
+FONT = "Source Serif 4, Georgia, serif"
 CLEAN = [(0, 1.2), (1, 1.8), (2, 3.1), (3, 4.0), (4, 4.9), (5, 6.1)]
 OUTLIER = (2.5, 9.0)
 

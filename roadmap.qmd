@@ -1,0 +1,11 @@
+---
+roadmap:
+  Fitting: "From a line through four points to a fit that ignores a bad one"
+---
+
+# Road map {.unnumbered}
+
+The course in order. Each chapter names its prerequisites before its text begins, so a chapter can also be read on its
+own once those are in hand.
+
+{{< roadmap >}}
