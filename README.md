@@ -261,6 +261,7 @@ In this repository, a pull request that changes `_extensions/` or `.github/actio
 checks both. When the pull request is merged into `main`, the workflow renders the sample course, tags `vX.Y.Z`,
 creates a GitHub release from the change-log section and moves the major tag `vX`. The courses' update workflows pick the release up on their next run.
 These release steps run only while this repository is marked as a template, so courses created from it do not run them.
+The workflow can also be started by hand from the Actions tab, which tags the current version of `main` if it has no tag yet.
 
 ## Notes
 
