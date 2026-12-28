@@ -1,5 +1,12 @@
 local roman = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX" }
 
+-- in a filter Quarto's error() only prints, and the site would be made with the mistake in it
+local print_error = error
+local function error(message)
+  print_error(message)
+  os.exit(1)
+end
+
 local function read_document(path)
   local full = pandoc.path.join({ quarto.project.directory, path })
   local file = io.open(full, "r")
@@ -25,7 +32,8 @@ end
 
 local function book_structure(meta)
   if not meta.book or not meta.book.chapters then error("roadmap: book.chapters is missing from the project metadata") end
-  local groups, number, letter = {}, 0, 0
+  local groups, number, letter, place = {}, 0, 0, 0
+  local from = meta.coursebook and meta.coursebook["chapters-from"] and pandoc.utils.stringify(meta.coursebook["chapters-from"])
   local function add(group, entry, appendix)
     local path = pandoc.utils.stringify(entry)
     local title, unnumbered, description = chapter_info(path)
@@ -33,6 +41,9 @@ local function book_structure(meta)
     if appendix then
       letter = letter + 1
       label = string.char(64 + letter)
+    elseif from and group.title then
+      label = string.format("%0" .. #from .. "d", tonumber(from) + place)
+      place = place + 1
     elseif not unnumbered then
       number = number + 1
       label = tostring(number)
@@ -82,6 +93,39 @@ local function relative_link(path)
   return pandoc.path.make_relative(pandoc.path.join({ quarto.project.directory, path }), from)
 end
 
+local function part_head(group, index, notes, title)
+  if not roman[index] then error("roadmap: more parts than numerals") end
+  local head = { pandoc.Span(pandoc.Str("Part " .. roman[index]), { class = "cb-part-label" }), pandoc.Space(), pandoc.Span(title, { class = "cb-part-title" }) }
+  local note = notes[pandoc.utils.stringify(group.title)]
+  if note then
+    table.insert(head, pandoc.Space())
+    table.insert(head, pandoc.Span(pandoc.Inlines(note), { class = "cb-part-note" }))
+  end
+  return head
+end
+
+local function range(group)
+  local first, last
+  for _, chapter in ipairs(group.chapters) do
+    if chapter.label ~= "" then first, last = first or chapter.label, chapter.label end
+  end
+  if not first then return #group.chapters .. (#group.chapters == 1 and " chapter" or " chapters") end
+  return first == last and "Chapter " .. first or "Chapters " .. first .. " to " .. last
+end
+
+local function overview(groups, meta)
+  local rows, index = {}, 0
+  for _, group in ipairs(groups) do
+    if group.title then index = index + 1 end
+    if group.title and #group.chapters > 0 then
+      local title = pandoc.Link(group.title, relative_link(group.chapters[1].path))
+      local head = part_head(group, index, meta.roadmap or {}, title)
+      table.insert(rows, pandoc.Div({ pandoc.Plain(head), pandoc.Plain(pandoc.Span(pandoc.Str(range(group)), { class = "cb-part-range" })) }, { class = "cb-part" }))
+    end
+  end
+  return pandoc.Div(rows, { class = "cb-overview" })
+end
+
 local function render(groups, meta)
   local notes = meta.roadmap or {}
   local parts, index = {}, 0
@@ -91,13 +135,7 @@ local function render(groups, meta)
       head = { pandoc.Span(pandoc.Str("Appendices"), { class = "cb-part-label" }) }
     elseif group.title then
       index = index + 1
-      if not roman[index] then error("roadmap: more parts than numerals") end
-      head = { pandoc.Span(pandoc.Str("Part " .. roman[index]), { class = "cb-part-label" }), pandoc.Space(), pandoc.Span(group.title, { class = "cb-part-title" }) }
-      local note = notes[pandoc.utils.stringify(group.title)]
-      if note then
-        table.insert(head, pandoc.Space())
-        table.insert(head, pandoc.Span(pandoc.Inlines(note), { class = "cb-part-note" }))
-      end
+      head = part_head(group, index, notes, group.title)
     end
     local items = {}
     for _, chapter in ipairs(group.chapters) do
@@ -120,6 +158,7 @@ return {
     local what = args[1] and pandoc.utils.stringify(args[1]) or "map"
     if what == "chapters" or what == "parts" then return pandoc.Str(tostring(count(groups, what))) end
     if what == "map" then return render(groups, meta) end
+    if what == "overview" then return overview(groups, meta) end
     error("roadmap: unknown argument " .. what)
   end
 }

@@ -1,4 +1,5 @@
 import math
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -98,6 +99,21 @@ def chapter_one():
     plot.save(ROOT / "chapters/01-fitting-a-line/figures/residuals.svg", "Residuals of the four points: -0.5, 0.5, 0.5, -0.5")
 
 
+DARK = {"#ffffff": "#161616", INK: "#e4e2dd", MUTE: "#9d9a94", GRID: "#333333", BLUE: "#8eb7e0", ORANGE: "#d79458"}
+
+
+def landing():
+    a, b, _ = huber(CLEAN + [OUTLIER], 1.0)
+    plot = Plot((-0.4, 5.4), (0, 10), height=280)
+    plot.line(a, b, BLUE)
+    for x, y in CLEAN:
+        plot.point(x, y)
+    plot.point(*OUTLIER, color=ORANGE, hollow=True)
+    light, dark = ROOT / "figures/landing-light.svg", ROOT / "figures/landing-dark.svg"
+    plot.save(light, "Six points near a line, one far from it, and the Huber fit that stays with the six")
+    dark.write_text(re.sub("|".join(DARK), lambda match: DARK[match[0]], light.read_text()))
+
+
 def chapter_two():
     points = CLEAN + [OUTLIER]
     clean, ordinary, robust = fit(CLEAN), fit(points), huber(points, 1.0)
@@ -114,6 +130,7 @@ def chapter_two():
 
 
 if __name__ == "__main__":
+    landing()
     chapter_one()
     clean, ordinary, robust = chapter_two()
     print(f"clean a={clean[0]:.4f} b={clean[1]:.4f}; least squares a={ordinary[0]:.4f} b={ordinary[1]:.4f}; huber a={robust[0]:.4f} b={robust[1]:.4f} outlier weight={robust[2][-1]:.4f}")

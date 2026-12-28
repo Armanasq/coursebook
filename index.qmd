@@ -1,3 +1,8 @@
+---
+roadmap:
+  Fitting: "From a line through four points to a fit that ignores a bad one"
+---
+
 # Preface {.unnumbered}
 
 ::: {.content-visible when-format="html"}
@@ -18,6 +23,9 @@ so every element a chapter can use appears somewhere in it.
 [Road map](roadmap.qmd)
 :::
 
+![](figures/landing-light.svg){.light-content .nolightbox fig-alt="Six points near a line, one far from it, and the Huber fit that stays with the six"}
+![](figures/landing-dark.svg){.dark-content .nolightbox fig-alt="Six points near a line, one far from it, and the Huber fit that stays with the six"}
+
 ::: {.cb-facts}
 - **{{< roadmap chapters >}}** chapters, each with exercises and worked solutions
 - **1** interactive figure, computed in the browser
@@ -33,6 +41,10 @@ works one example by hand before it writes code, so that the code can be checked
 yourself.
 
 The reader I have in mind knows what a matrix product and a derivative are. Nothing else is assumed.
+
+## The parts of the course
+
+{{< roadmap overview >}}
 
 ## How a chapter is organised
 

@@ -34,6 +34,7 @@ book:
 
 coursebook:
   roadmap: roadmap.qmd
+  navigator: true
 
 bibliography: references.bib
 lang: en-GB

@@ -16,11 +16,13 @@ supports, and its appendix [The parts of a chapter](chapters/03-components/index
 | Landing page | Display line, lede, action links and a row of facts |
 | Road map | A page of its own, generated from `_quarto.yml`: parts, chapters with their descriptions, appendices |
 | Page layout | Three columns on wide screens (sections 10 rem, text 36 rem, notes 14 rem); text and notes from 992 px; one column on phones with notes under their paragraph |
+| Course navigator | Optional. All chapters and the sections of the page in a column at the left, or in a panel on narrow screens, with marks for finished chapters |
 | Navigation | A running head with the course title, the current part, the road map, search, source and dark mode; the chapter's sections in the left margin, or as a list under the introduction on narrow screens; Previous/Next at the foot |
 | Headings | Chapter and section numbers set before the title in the muted colour |
 | Mathematics | MathJax, numbered display equations, cross-references with a preview on hover, horizontal scroll for wide equations on phones |
 | Figures | Width fitted to the text column, one lightbox gallery per page, captions labelled "Figure N", white backgrounds kept in dark mode |
-| Code | Syntax highlighting for light and dark, a file-name bar, a copy button, line numbers and numbered annotations |
+| Code | Syntax highlighting for light and dark, a file-name bar, a copy button, line numbers and numbered annotations; printed output set apart by a rule |
+| Wide content | Tables, code and printed output scroll in their own box, fade where more follows and keep the first column of a table in view |
 | Citations | IEEE-style numbers assigned once for the whole book in author order, so a source has the same number in every chapter; citations link to the entry and preview it on hover |
 | Notes | Callouts in five kinds, set as a coloured rule with a title and no box; margin notes; footnotes shown in a popup |
 | Links | Underlined in the accent colour; links that leave the site carry ↗ and open in a new tab |
@@ -118,6 +120,7 @@ The `roadmap` shortcode reads the parts, chapters and appendices from `_quarto.y
 | Shortcode | Output |
 |---|---|
 | `{{< roadmap >}}` | The road map: parts numbered I, II…, chapters with their descriptions, appendices lettered A, B… |
+| `{{< roadmap overview >}}` | One row per part: its label, its title linked to the first chapter, its note, and the range of its chapters |
 | `{{< roadmap chapters >}}` | The number of numbered chapters, appendices excluded |
 | `{{< roadmap parts >}}` | The number of parts |
 
@@ -129,6 +132,56 @@ roadmap:
 ```
 
 The shortcode stops the render with an error if a chapter file is missing or has no title. It never writes a road map with entries missing.
+
+A figure in `.cb-landing` may have a light and a dark version. Give one image the class `.light-content` and the other
+`.dark-content`, and both `.nolightbox`.
+
+### The course navigator
+
+```yaml
+coursebook:
+  navigator: true
+```
+
+The navigator is built from the sidebar that Quarto writes into each page, in book and in website projects. In a website
+project a sidebar section at the first level is a part and a section inside it is a chapter, and only the open chapter
+shows its pages. The setting also gives a website project the running head, which it otherwise has only with a
+`book: title:` in `_quarto.yml`. It changes the page as follows:
+
+| Element | Behaviour |
+|---|---|
+| Chapter list | From 1200 px a column at the left edge in place of the section list, with the sections of the page under its own entry. Below 1200 px a panel behind the Contents button |
+| Running head | One row that stays at the top of the window. On phones the road map and source links move into the panel |
+| On this page | Below 1200 px the section list is folded under the title |
+| Section bar | Below 1200 px, on pages longer than 10,000 px, a bar at the foot names the section and leads to the one before and after |
+| Progress | A "Mark as done" button at the end of each chapter, a tick and a count in the list, and a first link "Continue" on a page with `.cb-actions` |
+| Previous and next | Two framed cards |
+
+Chapters are the pages inside the parts of a book and the numbered pages before them, without the appendices. In a website
+they are the pages inside sidebar sections. The marks and the place where the reader stopped are kept in the browser
+under a key that holds the path of the course. Where the browser refuses storage there is no button and no count. Without
+scripts the page has the plain layout.
+
+### Chapter numbers from zero
+
+Quarto numbers chapters from one. A course that starts at zero gives its chapters `{.unnumbered}` and sets the first
+number, which also sets the number of digits:
+
+```yaml
+coursebook:
+  chapters-from: "00"
+```
+
+The chapters inside the parts are then numbered 00, 01, 02 and so on in the title, the road map, the navigator and the
+links to the previous and the next page. Sections stay unnumbered, and `@sec-` references to such a chapter do not
+resolve, as in any unnumbered chapter of a book. The render stops with an error if a chapter in a part is numbered by
+Quarto as well.
+
+### Wide tables
+
+A table wider than the column scrolls in its own box. A table of terms or settings can be stacked instead. Inside
+`::: {.cb-rows}` each row becomes a block below 700 px, with the column heading before each value. Merged cells are not
+supported.
 
 ### Interactive figures
 
@@ -178,8 +231,8 @@ _extensions/coursebook/
 ├── coursebook-light.scss   colours, fonts and Bootstrap variables, light
 ├── coursebook-dark.scss    the same, dark
 ├── coursebook.css          layout and components
-├── coursebook.html         places search and tools in the running head, section list, figure labels, maths in search results
-├── coursebook.lua          running head; puts every image of a page in one gallery
+├── coursebook.html         places search and tools in the running head, section list, figure labels, scrolling boxes, navigator
+├── coursebook.lua          running head, chapter numbers from zero; puts every image of a page in one gallery
 ├── roadmap.lua             the roadmap shortcode
 ├── numeric.csl             citation style
 ├── fonts.css, fonts/       self-hosted fonts and their licence
@@ -190,6 +243,7 @@ chapters/                   one folder per chapter
 references.bib, .qmd        bibliography and its page
 404.qmd                     page for unknown addresses
 tools/figures.py            draws the sample figures
+tests/test_site.py          browser test of the sample course, run on pull requests
 .github/coursebook.yml      release and Quarto version the course uses
 .github/actions/update/     the updater: selects, verifies and installs a release
 .github/workflows/          publish, update, and release (template only)
@@ -256,7 +310,7 @@ but a push to `.github/coursebook.yml` or a manual run still updates it.
 
 The public interface covered by this promise is the format name `coursebook-html`, the `.cb-*` classes, the
 `--cb-*` custom properties, the `roadmap` shortcode and its arguments, the `roadmap` and `description` front-matter keys,
-the `coursebook.roadmap` project key, and the options set in `_extension.yml`. Anything else, such as the exact markup Quarto generates, is not covered.
+the `coursebook.roadmap`, `coursebook.navigator` and `coursebook.chapters-from` project keys, and the options set in `_extension.yml`. Anything else, such as the exact markup Quarto generates, is not covered.
 
 ### Adapting the look without editing the format
 
@@ -280,7 +334,7 @@ A change that every course would want belongs in Coursebook itself, as a new rel
 
 In this repository, a pull request that changes `_extensions/` or `.github/actions/` must raise `version` in
 `_extensions/coursebook/_extension.yml` and add a matching `## X.Y.Z` section to `CHANGELOG.md`. The release workflow
-checks both. When the pull request is merged into `main`, the workflow renders the sample course, tags `vX.Y.Z`,
+checks both and runs `tests/test_site.py`, which renders the course and checks it in a browser. When the pull request is merged into `main`, the workflow renders the sample course, tags `vX.Y.Z`,
 creates a GitHub release from the change-log section and moves the major tag `vX`. The courses' update workflows pick the release up on their next run.
 These release steps run only in `Armanasq/coursebook`, and the update workflow runs everywhere else, so a course created from the template keeps the updater and never releases.
 The workflow can also be started by hand from the Actions tab, which tags the current version of `main` if it has no tag yet.

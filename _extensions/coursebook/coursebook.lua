@@ -1,5 +1,12 @@
 local roman = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX" }
 
+-- in a filter Quarto's error() only prints, and the site would be made with the mistake in it
+local print_error = error
+local function error(message)
+  print_error(message)
+  os.exit(1)
+end
+
 function Image(image)
   if image.attributes.group == nil and not image.classes:includes("nolightbox") then
     image.attributes.group = "figures"
@@ -33,15 +40,17 @@ local function same_file(entry)
   return project_path(pandoc.utils.stringify(entry)) == pandoc.path.normalize(quarto.doc.input_file)
 end
 
+-- the label of the part that holds this page, and the place of the page among the chapters of all parts
 local function part_of(book)
-  local index = 0
+  local index, place = 0, 0
   for _, entry in ipairs(book.chapters or {}) do
     if pandoc.utils.type(entry) == "table" and entry.part ~= nil then
       index = index + 1
       for _, chapter in ipairs(entry.chapters or {}) do
+        place = place + 1
         if same_file(chapter) then
           if not roman[index] then error("coursebook: more parts than numerals") end
-          return "Part " .. roman[index] .. ", " .. html_of(pandoc.Inlines(entry.part))
+          return "Part " .. roman[index] .. ", " .. html_of(pandoc.Inlines(entry.part)), place
         end
       end
     end
@@ -58,13 +67,23 @@ local function part_of(book)
   return nil
 end
 
+local function parts_in(book)
+  local count = 0
+  for _, entry in ipairs(book.chapters or {}) do
+    if pandoc.utils.type(entry) == "table" and entry.part ~= nil then count = count + 1 end
+  end
+  return count
+end
+
 function Meta(meta)
-  if not quarto.doc.is_format("html") or not meta.book then return nil end
-  local book = meta.book
+  local settings = meta.coursebook or {}
+  local navigator = settings.navigator == true
+  if not quarto.doc.is_format("html") or not (meta.book or navigator) then return nil end
+  -- Quarto does not give filters the title of a website: the head stays hidden until coursebook.html has taken it from the page
+  local book = meta.book or { title = "" }
   if not book.title then error("coursebook: book.title is missing from the project metadata") end
   local links = {}
-  local settings = meta.coursebook
-  if settings and settings.roadmap then
+  if settings.roadmap then
     local relative = pandoc.utils.stringify(settings.roadmap)
     local path = pandoc.path.normalize(pandoc.path.join({ pandoc.path.directory(quarto.doc.input_file), relative }))
     local file = io.open(path, "r")
@@ -72,11 +91,27 @@ function Meta(meta)
     file:close()
     if path ~= pandoc.path.normalize(quarto.doc.input_file) then table.insert(links, '<a href="' .. escape(relative:gsub("%.qmd$", ".html")) .. '">Road map</a>') end
   end
-  local part = part_of(book)
-  local repo = book["repo-url"] and (' data-repo="' .. escape(pandoc.utils.stringify(book["repo-url"])) .. '"') or ""
-  local head = '<header class="cb-head"' .. repo .. '><a class="cb-head-title" href="' .. escape(root_prefix() .. "index.html") .. '">' .. html_of(pandoc.Inlines(book.title)) .. "</a>"
+  local part, place = part_of(book)
+  local data = ""
+  local function attribute(name, value) data = data .. " data-" .. name .. '="' .. escape(value) .. '"' end
+  if book["repo-url"] then attribute("repo", pandoc.utils.stringify(book["repo-url"])) end
+  if book.chapters then attribute("parts", tostring(parts_in(book))) end
+  local from = settings["chapters-from"] and pandoc.utils.stringify(settings["chapters-from"])
+  if from then
+    if not from:match("^%d+$") then error("coursebook: coursebook.chapters-from must be a number such as \"00\", not " .. from) end
+    attribute("from", from)
+    if place and meta.title then
+      local title = pandoc.Inlines(meta.title)
+      if pandoc.utils.stringify(title):match("^%d+\u{a0}") then error("coursebook: with coursebook.chapters-from the title of " .. quarto.doc.input_file .. " needs {.unnumbered}") end
+      local number = string.format("%0" .. #from .. "d", tonumber(from) + place - 1)
+      meta.title = pandoc.Inlines({ pandoc.Span(pandoc.Str(number), { class = "chapter-number" }), pandoc.Space() }) .. title
+    end
+  end
+  -- set before the page is drawn, so that the layout does not jump; without scripts the page keeps the plain layout
+  local script = navigator and '<script>document.documentElement.classList.add("cb-navigator")</script>' or ""
+  local head = script .. '<header class="cb-head"' .. (meta.book and "" or " hidden") .. data .. '><a class="cb-head-title" href="' .. escape(root_prefix() .. "index.html") .. '">' .. html_of(pandoc.Inlines(book.title)) .. "</a>"
     .. (part and ('<span class="cb-head-part">' .. part .. "</span>") or "")
     .. '<nav class="cb-head-nav" aria-label="Course">' .. table.concat(links) .. '<span class="cb-head-tools"></span></nav></header>'
   quarto.doc.include_text("before-body", head)
-  return nil
+  return from and meta or nil
 end
