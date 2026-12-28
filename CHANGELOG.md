@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.1
+
+- In the dark theme scrollbars and native inputs are now dark, following the switch in the running head, so they look
+  different in courses that already use the template
+- Number boxes in the dark theme have a flat hairline border instead of a bevel
+- An SVG image that uses `prefers-color-scheme` now follows the theme of the page
+
 ## 2.1.0
 
 - New classes for figures with their own controls: `.cb-interactive` (the frame), `.cb-controls` (a wrapping row of
