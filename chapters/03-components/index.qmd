@@ -147,6 +147,29 @@ def residuals(x, y, a, b):
 
 Inline code is written in backticks: `np.linalg.lstsq`. Keys are written `{{{< kbd Ctrl-C >}}}` and render as {{< kbd Ctrl-C >}}.
 
+What a cell prints has a rule at the left and no fill, so that it is not taken for code to be typed. A course that runs
+its cells gets this from Quarto. Output copied by hand takes the same two classes:
+
+````markdown
+::: {.cell-output .cell-output-stdout}
+```
+iteration   intercept   slope   outlier weight
+```
+:::
+````
+
+::: {.cell-output .cell-output-stdout}
+```
+iteration   intercept   slope   outlier weight   largest change   cost of the six good points
+        1       1.821   0.991            0.213            0.787                         3.789
+        2       1.228   0.991            0.189            0.024                         0.321
+        3       1.205   0.991            0.188            0.001                         0.275
+```
+:::
+
+Code, printed output and tables that are wider than the column scroll sideways. They fade at the side where more
+follows, and the arrow keys scroll them once they have the focus.
+
 ## Figures
 
 An image with a caption and a label is a numbered figure. It is never wider than the text column and never enlarged
@@ -184,6 +207,27 @@ align; right-align numeric columns with `--:`.
 : Caption. {#tbl-label}
 ````
 
+A table that scrolls sideways on a phone keeps its first column in view. The column scrolls with the others if it takes
+more than 42 % of the width or if the table has fewer than three columns. @tbl-by-hand is an example.
+
+A table of settings or terms is easier to read on a phone as one block per row. Put it inside `.cb-rows`, and below
+700 px each value stands beside its column heading. Merged cells are not supported.
+
+````markdown
+::: {.cb-rows}
+| Loss | Grows as | Weight of a residual | Use when |
+|---|---|---|---|
+| squared | $r^2$ | 1 | the errors are Gaussian |
+:::
+````
+
+::: {.cb-rows}
+| Loss | Grows as | Weight of a residual | Use when |
+|---|---|---|---|
+| squared | $r^2$ | 1 | the errors are Gaussian |
+| Huber | $\lvert r \rvert$ beyond $k$ | $\min(1, k / \lvert r \rvert)$ | a few points are far off |
+:::
+
 ## Tabs
 
 Alternatives a reader chooses between, such as the same code in two languages, go in a tabset.
@@ -204,7 +248,8 @@ theta = A \ y
 
 ## Diagrams
 
-Mermaid diagrams are drawn in the browser from text.
+Mermaid diagrams are drawn in the browser from text. Flowcharts take the colours and the font of the page in both themes.
+A box that is given a fill of its own with `style` or `classDef` keeps it.
 
 ```{mermaid}
 flowchart LR
@@ -292,3 +337,27 @@ stays on carries `aria-pressed="true"` and gets a heavier border; a disabled one
 front matter, and `{{{< roadmap chapters >}}}` gives the number of chapters. A one-line description of each part is
 read from `roadmap:` in the front matter of the page that holds the map. The map has a page of its own, `roadmap.qmd`,
 which the running head links to when `_quarto.yml` sets `coursebook: roadmap: roadmap.qmd`.
+
+`{{{< roadmap overview >}}}` prints one row per part, with its title linked to the first chapter, its note and the range of
+its chapters. The preface has one.
+
+A figure on the landing page may have a light and a dark version. Quarto shows the one that fits the theme:
+
+````markdown
+![](figures/landing-light.svg){.light-content .nolightbox fig-alt="What the figure shows"}
+![](figures/landing-dark.svg){.dark-content .nolightbox fig-alt="What the figure shows"}
+````
+
+## The course navigator
+
+This course sets `coursebook: navigator: true` in `_quarto.yml`. The setting adds
+
+- a column at the left with the parts, the chapters and the sections of this page, which is a panel behind the Contents
+  button on narrow screens
+- a running head that stays at the top of the window
+- a button at the end of each chapter that marks it as done, with a tick and a count in the list
+- a first link on the landing page that leads back to the section where the reader stopped
+- cards for the previous and the next page
+- on small screens, a bar for the previous and the next section on pages longer than 10,000 px
+
+The marks and the place are stored in the reader's browser and are not sent anywhere.
