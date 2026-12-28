@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.2.0
+
+These changes affect every course:
+
+- Dark theme: printed output and code blocks without a language are set in the text colour instead of black, and
+  comments in code are quieter than the code
+- Printed output has a rule at the left and no fill, is set at the size of code, and scrolls sideways instead of wrapping
+- Flowcharts take the colours and the font of the page in both themes, and a box with a fill of its own keeps it
+- Printing from the dark theme gives black code on light grey
+- Tables, code and printed output that scroll sideways fade at the side where more follows and can be scrolled with
+  the arrow keys
+- A table that scrolls sideways keeps its first column in view, unless that column takes more than 42 % of the width or
+  the table has fewer than three columns
+- Folded callouts open with Enter and Space and are announced as buttons with their title
+- In a website project the running head names the sidebar section that holds the page
+
+These are new and change nothing until a course uses them:
+
+- `coursebook.navigator: true` adds a column with all chapters and the sections of the page, which is a panel on narrow
+  screens. It also adds a running head that stays in view, marks for finished chapters, a link back to the place where
+  the reader stopped, cards for the previous and the next page, and a section bar for long pages on small screens
+- `coursebook.chapters-from: "00"` numbers the unnumbered chapters inside the parts of a book from that value
+- `{{< roadmap overview >}}` prints one row per part with the range of its chapters
+- `.cb-rows` around a table stacks its rows below 700 px, with the column heading before each value
+- A figure on the landing page may have a light and a dark version, with `.light-content` and `.dark-content`
+
 ## 2.1.2
 
 - Below 1200 px, entries of the contents list without a section number now use the full width of the column instead of
