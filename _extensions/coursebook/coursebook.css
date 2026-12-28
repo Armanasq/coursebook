@@ -245,6 +245,23 @@ body.docked .page-columns, body.docked.slimcontent .page-columns, body.docked.fu
 
 .observablehq form, .observablehq input, .observablehq label, form[class^="oi-"], form[class*=" oi-"] { font-family: var(--cb-ui) !important; font-size: .84rem; }
 .observablehq input[type=radio], .observablehq input[type=range], .observablehq input[type=checkbox] { accent-color: var(--cb-accent); }
+:is(.observablehq, .cb-interactive) button:not(.code-copy-button, .code-annotation-anchor) { font: 400 .84rem/1.4 var(--cb-ui); min-height: 40px; padding: .35rem .9rem; color: var(--cb-ink); background: transparent; border: 1px solid var(--cb-rule-strong); border-radius: 2px; }
+:is(.observablehq, .cb-interactive) button:not(.code-copy-button, .code-annotation-anchor):hover { border-color: var(--cb-ink); text-decoration: underline; text-underline-offset: .2em; }
+:is(.observablehq, .cb-interactive) button:not(.code-copy-button, .code-annotation-anchor):active { color: var(--cb-ink); background: var(--cb-tint); border-color: var(--cb-ink); }
+:is(.observablehq, .cb-interactive) button:not(.code-copy-button, .code-annotation-anchor):focus-visible { outline: 2px solid var(--cb-accent); outline-offset: -5px; box-shadow: none; }
+:is(.observablehq, .cb-interactive) button:not(.code-copy-button, .code-annotation-anchor)[aria-pressed="true"] { border: 3px double var(--cb-ink); padding: calc(.35rem - 2px) calc(.9rem - 2px); }
+:is(.observablehq, .cb-interactive) button:not(.code-copy-button, .code-annotation-anchor):disabled { color: var(--cb-mute); border: 1px dashed var(--cb-rule-strong); opacity: 1; text-decoration: none; cursor: default; }
+
+.cb-interactive { margin: 2rem 0; padding: 1rem 0; border-block: 1px solid var(--cb-rule-strong); }
+.cb-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin-bottom: 1rem; accent-color: var(--cb-accent); }
+.cb-controls :is(.cell, .cell-output-display, .cell-output-display > div:not([data-nodetype])) { display: contents; }
+.cb-controls .code-copy-outer-scaffold:has(> .hidden) { display: none; }
+.cb-controls .observablehq form, .cb-controls form { width: auto; max-width: 100%; }
+.cb-controls > input[type=range], .cb-controls [data-nodetype]:has(input[type=range]) { flex: 1 1 min(20rem, 100%); min-width: 0; }
+.cb-controls form input[type=number] { flex: 0 0 4rem; width: 4rem; }
+.cb-controls input[type=range] { flex: 1 1 4rem; min-width: 0; }
+.cb-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem 1.5rem; }
+.cb-panels > * { min-width: 0; }
 
 @media (max-width: 767.98px) {
   main table { display: block; max-width: 100%; overflow-x: auto; }
@@ -342,6 +359,6 @@ main .quarto-video, main .video-js, main iframe { max-width: 100%; border: 0; }
   main a { color: inherit; text-decoration: underline; }
   main a::after { content: none !important; }
   main h2, main h3 { break-after: avoid; }
-  main figure, main table, main .callout, main div.sourceCode { break-inside: avoid; }
+  main figure, main table, main .callout, main div.sourceCode, .cb-interactive { break-inside: avoid; }
   main pre.sourceCode > code { white-space: pre-wrap; }
 }
