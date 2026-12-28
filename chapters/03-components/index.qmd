@@ -220,6 +220,71 @@ flowchart LR
 An `{ojs}` cell runs in the reader's browser and needs nothing at build time. @sec-weights has one; its source shows
 the pattern of inputs, a computation and a plot.
 
+Three classes frame a figure that has its own controls.
+
+| Class | Use |
+|---|---|
+| `.cb-interactive` | the frame, with a hairline above and below |
+| `.cb-controls` | a wrapping row of buttons and sliders; a slider takes the width that is left |
+| `.cb-panels` | the blocks inside it sit side by side, and stack when the column is narrow |
+
+````markdown
+:::::: {.cb-interactive}
+::::: {.cb-controls}
+```{ojs}
+//| echo: false
+viewof presses = Inputs.button("Count a press", {value: 0, reduce: n => n + 1})
+viewof side = Inputs.range([0, 10], {value: 3, step: 1, label: "Side"})
+```
+:::::
+
+::::: {.cb-panels}
+::: {}
+```{ojs}
+//| echo: false
+md`A square of side ${side} has area **${side * side}**.`
+```
+:::
+
+::: {}
+```{ojs}
+//| echo: false
+md`The button has counted **${presses}**.`
+```
+:::
+:::::
+::::::
+````
+
+:::::: {.cb-interactive}
+::::: {.cb-controls}
+```{ojs}
+//| echo: false
+viewof presses = Inputs.button("Count a press", {value: 0, reduce: n => n + 1})
+viewof side = Inputs.range([0, 10], {value: 3, step: 1, label: "Side"})
+```
+:::::
+
+::::: {.cb-panels}
+::: {}
+```{ojs}
+//| echo: false
+md`A square of side ${side} has area **${side * side}**.`
+```
+:::
+
+::: {}
+```{ojs}
+//| echo: false
+md`The button has counted **${presses}**.`
+```
+:::
+:::::
+::::::
+
+Buttons in an `{ojs}` cell or in `.cb-interactive` are set in the interface font with a hairline border. A button that
+stays on carries `aria-pressed="true"` and gets a heavier border; a disabled one has a dashed border.
+
 ## The landing page and the road map
 
 `index.qmd` uses the classes `.cb-landing`, `.cb-display`, `.cb-lede`, `.cb-actions`, `.cb-facts` and `.cb-anatomy`.

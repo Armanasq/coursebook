@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0
+
+- New classes for figures with their own controls: `.cb-interactive` (the frame), `.cb-controls` (a wrapping row of
+  buttons and sliders) and `.cb-panels` (side by side, stacked when the column is narrow)
+- Buttons in `{ojs}` cells and in `.cb-interactive` are set in the interface font with a hairline border and no fill,
+  at least 40 px high, with their own hover, focus, disabled and `aria-pressed="true"` states
+- `Inputs.button` changes look in courses that already use it
+
 ## 2.0.2
 
 - Running head: on pages without margin notes between 992 and 1200 px the part is dropped and the search field

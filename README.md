@@ -130,6 +130,12 @@ roadmap:
 
 The shortcode stops the render with an error if a chapter file is missing or has no title. It never writes a road map with entries missing.
 
+### Interactive figures
+
+A figure with its own controls takes `.cb-interactive` (the frame), `.cb-controls` (a wrapping row of buttons and
+sliders) and `.cb-panels` (side by side, stacked when the column is narrow). Appendix A of the sample course shows the
+markup with a working example.
+
 ### Citations
 
 Sources go in `references.bib` and are cited with `[@key]`. The format sets `nocite: "@*"`, so every entry in the
