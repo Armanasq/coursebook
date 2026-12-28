@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.2
+
+- Below 1200 px, entries of the contents list without a section number now use the full width of the column instead of
+  wrapping after nearly every word
+
 ## 2.1.1
 
 - In the dark theme scrollbars and native inputs are now dark, following the switch in the running head, so they look
