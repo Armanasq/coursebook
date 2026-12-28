@@ -15,6 +15,8 @@ These changes affect every course:
   the table has fewer than three columns
 - Folded callouts open with Enter and Space and are announced as buttons with their title
 - In a website project the running head names the sidebar section that holds the page
+- A mistake that the extension reports, such as an unknown word in `{{< roadmap >}}`, now always stops the render. Some
+  mistakes were only printed before, and the site was made all the same
 
 These are new and change nothing until a course uses them:
 

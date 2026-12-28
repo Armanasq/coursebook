@@ -1,5 +1,12 @@
 local roman = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX" }
 
+-- in a filter Quarto's error() only prints, and the site would be made with the mistake in it
+local print_error = error
+local function error(message)
+  print_error(message)
+  os.exit(1)
+end
+
 function Image(image)
   if image.attributes.group == nil and not image.classes:includes("nolightbox") then
     image.attributes.group = "figures"

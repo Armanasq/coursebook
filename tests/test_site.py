@@ -77,14 +77,14 @@ def check(name, value, expected=True):
         failures.append(name)
 
 
-def render(folder, name, *changes):
+def render(folder, name, *changes, ok=True):
     target = folder / name
     shutil.copytree(ROOT, target, ignore=shutil.ignore_patterns(".git", ".quarto", "_book", "tests"))
     for file, pattern, replacement in changes:
         text, count = re.subn(pattern, replacement, (target / file).read_text(), flags=re.M)
         assert count, f"{pattern} is not in {file}"
         (target / file).write_text(text)
-    quarto(target)
+    return quarto(target, ok)
 
 
 def quarto(target, ok=True):
@@ -377,6 +377,14 @@ def main():
         render(folder, "zero", ("_quarto.yml", r"^  navigator: true\n", '  navigator: true\n  chapters-from: "00"\n'),
                (ONE.replace("html", "qmd"), r"\{#sec-line\}", "{#sec-line .unnumbered}"), (TWO.replace("html", "qmd"), r"\{#sec-weights\}", "{#sec-weights .unnumbered}"))
         website(folder)
+        for name, message, change in (
+            ("numbered", "needs {.unnumbered}", ("_quarto.yml", r"^  navigator: true\n", '  chapters-from: "00"\n')),
+            ("word", "must be a number", ("_quarto.yml", r"^  navigator: true\n", "  chapters-from: zero\n")),
+            ("argument", "unknown argument", ("index.qmd", "roadmap overview", "roadmap overviews")),
+        ):
+            result = render(folder, name, change, ok=False)
+            # Quarto writes the pages one by one, and 404.html is the last
+            check(f"a wrong setting stops the render: {name}", (result.returncode != 0, message in result.stderr, (folder / name / "_book/404.html").exists()), (True, True, False))
 
         class Handler(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *args):
