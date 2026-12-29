@@ -579,6 +579,25 @@ def elements(site):
     check("print has no navigator", page.locator(".cb-nav, .cb-done, .cb-steps, .page-navigation").evaluate_all("list => list.filter(n => n.getClientRects().length).length"), 0)
     page.context.close()
 
+    paper = """() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('main div.sourceCode')).backgroundColor,
+        [...new Set([...document.querySelectorAll('main pre.sourceCode code, main pre.sourceCode code *')].map(n => getComputedStyle(n).color))]]"""
+    dark = "document.body.classList.contains('quarto-dark')"
+    for system in THEMES:
+        for pressed in (False, True):
+            page = site.open("on/_book/" + PARTS, theme=system)
+            at = f"system {system}{', after the theme button' if pressed else ''}"
+            if pressed:
+                page.locator(".quarto-color-scheme-toggle:visible").first.click()
+                settle(page)
+            before = page.evaluate(dark)
+            page.emulate_media(media="print")
+            settle(page)
+            check(f"all code prints black on light grey, {at}", page.evaluate(paper), ["rgb(255, 255, 255)", "rgb(244, 244, 242)", ["rgb(0, 0, 0)"]])
+            page.emulate_media(media="screen")
+            settle(page)
+            check(f"the theme is as before after printing, {at}", page.evaluate(dark), before)
+            page.context.close()
+
 
 def main():
     with tempfile.TemporaryDirectory() as folder:

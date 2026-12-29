@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.3
+
+These change only what is printed, in every course:
+
+- Code is black in every browser and from both themes. From the light theme it was printed in the colours of the
+  highlighting, and so it was from the dark theme where the browser reports a light colour scheme while printing
+- The markers of code annotations are no longer invisible when printed from the dark theme
+
 ## 2.3.2
 
 These change only courses with `coursebook.navigator: true`:

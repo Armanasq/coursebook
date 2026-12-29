@@ -525,7 +525,8 @@ main .quarto-video, main .video-js, main iframe { max-width: 100%; border: 0; }
   main :is(.cb-more-left, .cb-more-right) { mask: none; }
   /* paper has the colours of the light theme, whatever the reader has chosen on the screen */
   html:has(body.quarto-dark) { color-scheme: light; --cb-ink: #161616; --cb-mute: #636363; --cb-rule: #d9d9d6; --cb-rule-strong: #b3b3ae; --cb-code: #f4f4f2; --cb-bg: #ffffff; --cb-accent: #1c4f80; --cb-tint: #f3f6f9; }
-  body.quarto-dark main pre.sourceCode code, body.quarto-dark main pre.sourceCode code span { color: #000 !important; }
+  /* in every theme: in print media a browser can report a light colour scheme, and Quarto then switches the page */
+  main pre.sourceCode code, main pre.sourceCode code * { color: #000 !important; }
   body.quarto-dark .cb-landing .light-content { display: block !important; }
   body.quarto-dark .cb-landing .dark-content { display: none !important; }
   body { font-size: 11pt; color: #000; background: #fff; }
