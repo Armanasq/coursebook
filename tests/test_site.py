@@ -239,6 +239,13 @@ def step_bar(site):
     page.context.close()
 
 
+def reload(page):  # as a reader does: in Firefox Playwright's own reload is a new visit, not a reload
+    with page.expect_navigation():
+        page.evaluate("location.reload()")
+    page.evaluate("document.fonts.ready")
+    settle(page)
+
+
 def progress(site):
     page = site.open("on/_book/index.html")
     first = page.locator(".cb-actions a").first
@@ -250,8 +257,7 @@ def progress(site):
     page.locator(".cb-done").click()
     page.evaluate("document.getElementById('sec-outlier').scrollIntoView()")
     settle(page)
-    page.reload()
-    settle(page)
+    reload(page)
     check("mark survives a reload", (page.locator(".cb-nav-count").inner_text(), page.locator(".cb-nav-done").all_inner_texts(), page.locator(".cb-done").get_attribute("aria-pressed")), ("1 of 2 done", ["2\nWeights and outliers"], "true"))
     site.go(page, "on/_book/index.html")
     check("Continue link", (first.inner_text(), "02-weights-and-outliers/#sec-outlier" in first.evaluate("a => a.href")), ("Continue: Weights and outliers, One bad point", True))
@@ -265,7 +271,7 @@ def progress(site):
 
     def offered():  # the link on the landing page after leaving the page that is open
         site.go(page, "on/_book/index.html")
-        return first.inner_text()
+        return page.locator(".cb-actions a").first.inner_text()
 
     def from_the_list(name):
         site.go(page, "on/_book/index.html")
@@ -274,29 +280,65 @@ def progress(site):
         page.evaluate("document.fonts.ready")
         page.wait_for_timeout(600)
 
-    def scroll(y):
-        page.evaluate(f"scrollTo(0, {y})")
-        settle(page)
+    def wheel(by):  # a scroll by the reader, with the pointer on the text
+        page.mouse.move(720, 450)
+        page.mouse.wheel(0, by)
+        page.wait_for_timeout(600)
 
     site.go(page, "on/_book/" + TWO + "#sec-outlier")
     check("an address with a section stores it", offered(), section)
     from_the_list("Weights and outliers")
     check("opening the same chapter at the top keeps the section", (page.evaluate("scrollY"), offered()), (0, section))
     from_the_list("Weights and outliers")
-    scroll(50)
+    wheel(50)
     check("a move above the first section stores the chapter alone", offered(), chapter)
     site.go(page, "on/_book/" + TWO + "#sec-outlier")
     check("an address with a section of the stored chapter stores it", offered(), section)
     from_the_list("Fitting a line")
     check("another chapter is stored at once", offered(), "Continue: Fitting a line")
     site.go(page, "on/_book/" + TWO + "#sec-outlier")
-    scroll(0)
+    wheel(-20000)
     check("back at the top the chapter is stored alone", offered(), chapter)
     site.go(page, "zero/_book/index.html")
     check("another course on the same host starts empty", (page.locator(".cb-nav-count").inner_text(), first.inner_text()), ("0 of 2 done", "Start with the first chapter"))
     page.evaluate("localStorage.setItem('coursebook:/on/_book/', '[broken')")
     site.go(page, "on/_book/" + TWO)
     check("damaged record is ignored", page.locator(".cb-nav-count").inner_text(), "0 of 2 done")
+    page.context.close()
+
+    # A block above the section that gets its height late, as an interactive figure does. The browser's own scroll
+    # anchoring is off: it keeps the place in some cases only
+    block = """addEventListener('DOMContentLoaded', () => { const block = Object.assign(document.createElement('div'), { id: 'late' });
+        document.documentElement.style.overflowAnchor = 'none'; document.getElementById('sec-outlier')?.before(block); });"""
+    grow = "document.getElementById('late')?.style.setProperty('height', '800px')"
+    below = "document.getElementById('sec-outlier').getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)"
+    address = "on/_book/" + TWO + "#sec-outlier"
+    page = site.open(address, script=block + f"addEventListener('load', () => setTimeout(() => {grow}, 500));")
+    page.wait_for_function("document.getElementById('late').offsetHeight === 800")
+    settle(page)
+    check("the section of an address stays at the upper edge while the page grows", abs(page.evaluate(below)) < 2)
+    check("and it is the section stored", offered(), section)
+    page.context.close()
+
+    page = site.open(address, script=block)
+    wheel(100)
+    y = page.evaluate("scrollY")
+    page.evaluate(grow)
+    settle(page)
+    check("nothing moves after the reader has", page.evaluate("scrollY"), y)
+    page.context.close()
+
+    page = site.open(address)
+    reload(page)
+    # where a browser can restore it: a little too high
+    page.evaluate("document.getElementById('sec-outlier').scrollIntoView({ behavior: 'instant' }); scrollBy({ top: -30, behavior: 'instant' })")
+    settle(page)
+    check("a position restored a little high after a reload is not stored", offered(), section)
+    site.go(page, address)
+    page.evaluate("""localStorage.setItem('coursebook:/on/_book/', JSON.stringify({ last: { page: 'chapters/01-fitting-a-line/index.html' } }));
+        dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))""")
+    settle(page)
+    check("a page shown again from the back/forward cache is stored again", offered(), section)
     page.context.close()
 
     # Quarto's own scripts raise errors here with or without Coursebook, so the check is that everything after the refusal still runs
