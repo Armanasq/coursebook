@@ -179,7 +179,8 @@
   const inParts = parts.flatMap((li) => Array.from(li.querySelectorAll((book ? ":scope > ul " : "") + "a.sidebar-link")));
   const loose = book ? Array.from(menu.querySelectorAll(":scope > li > .sidebar-item-container > a")).filter((a) => a.querySelector(".chapter-number")) : [];
   const inCourse = (a) => a.href.startsWith(root.href);
-  const chapters = new Map(loose.concat(inParts).filter(inCourse).map((a) => [path(a.href), ""]));
+  const inOrder = loose.concat(inParts).sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1);
+  const chapters = new Map(inOrder.filter(inCourse).map((a) => [path(a.href), ""]));
   if (book && head.dataset.from) inParts.forEach((a, index) => chapters.set(path(a.href), String(+head.dataset.from + index).padStart(head.dataset.from.length, "0")));
   const addNumber = (link, text) => {
     const number = chapters.get(path(link.href));
@@ -189,6 +190,7 @@
   const items = new Map();
   document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".page-navigation a").forEach((a) => {
     addNumber(a, a.querySelector(".nav-page-text"));
+    a.classList.toggle("cb-chapter", chapters.has(path(a.href)));
     const page = items.get(path(a.href)), chapter = page && page.parentNode.parentNode.parentNode;
     if (chapter && chapter.matches("li:not(.cb-nav-part)")) a.dataset.chapter = title(chapter.firstChild);
   }));
@@ -309,6 +311,17 @@
     addEventListener("pageshow", (event) => { if (event.persisted) progress(); });
   }
 
+  // On a chapter the running head names it, and says how many come after it; on a phone the panel says that
+  if (chapters.has(here) && items.has(here)) {
+    const after = chapters.size - 1 - Array.from(chapters.keys()).indexOf(here);
+    const left = after ? after + (after === 1 ? " chapter left" : " chapters left") : "last chapter";
+    const name = make("span", "cb-head-chapter"), part = head.querySelector(".cb-head-part");
+    name.innerHTML = items.get(here).innerHTML;
+    if (part) part.remove();
+    head.querySelector(".cb-head-title").after(name, make("span", "cb-head-left", left));
+    nav.prepend(make("p", "cb-nav-left", left));
+  }
+
   // A long page on a small screen has a bar with the section reached and the ones before and after
   const bar = make("nav", "cb-steps"), say = make("p"), back = make("button", "", "\u2190"), next = make("button", "", "\u2192");
   bar.setAttribute("aria-label", "Sections of this page");
@@ -320,11 +333,26 @@
     button.addEventListener("click", () => go(step + by));
   });
   bar.append(back, say, next);
-  document.body.append(bar);
+  // the button to the top shares the foot of the window with the bar
+  const foot = make("div", "cb-foot"), up = make("button", "cb-top", "\u2191");
+  up.type = "button";
+  up.setAttribute("aria-label", "Back to top");
+  up.hidden = true;
+  up.addEventListener("click", () => { scrollTo({ top: 0, behavior: "instant" }); main.focus({ preventScroll: true }); });
+  foot.append(bar, up);
+  document.body.append(foot);
 
   // Where the reader is: the last heading above the upper edge. At the foot of the page it is the last one,
-  // or the one just asked for if the page is too short to bring it up
-  let at = null, asked = -1, step = -1, frame = 0;
+  // or the one just asked for, by a click or by the address, if the page is too short to bring it up
+  const opened = performance.getEntriesByType("navigation")[0]?.type === "navigate"; // not a reload, not back or forward
+  let at = null, asked = opened ? links.findIndex((a) => a.hash === location.hash) : -1, step = -1, frame = 0;
+  // Until the reader moves, what changes the position is the browser and what is drawn late. The section of the address
+  // is brought back to the upper edge, and the stored place of the chapter where the reader stopped stays as it is
+  const goal = targets[asked];
+  let held = Object(read().last).page === here, moved = false;
+  const hold = () => { if (goal && !moved) goal.scrollIntoView({ behavior: "instant" }); };
+  const move = () => { if (!moved) { moved = true; at = null; } }; // store the place next time, even if the section is the same
+  ["wheel", "touchstart", "pointerdown", "keydown", "click", "hashchange"].forEach((type) => addEventListener(type, move, { capture: true, passive: true }));
   links.forEach((a, index) => a.addEventListener("click", () => { asked = index; }));
   function place() {
     frame = 0;
@@ -333,6 +361,7 @@
     targets.forEach((node, index) => { if (node && node.getClientRects().length && top(node) <= edge) now = index; });
     if (scrollY > 0 && innerHeight + scrollY >= page.scrollHeight - 2) now = targets[asked] && top(targets[asked]) >= 0 && top(targets[asked]) < innerHeight ? asked : links.length - 1;
     bar.hidden = steps.length < 2 || main.scrollHeight <= 10000;
+    up.hidden = scrollY <= innerHeight;
     if (now === at) return;
     at = now;
     links.forEach((a, index) => { if (index === at) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
@@ -340,7 +369,7 @@
     back.disabled = step < 1;
     next.disabled = step === steps.length - 1;
     say.replaceChildren(make("b", "", step < 0 ? steps.length + " sections" : "Section " + (step + 1) + " of " + steps.length), make("span", "", step < 0 ? "" : title(steps[step])));
-    if (kept && chapters.has(here)) write({ last: at < 0 ? { page: here } : { page: here, section: links[at].hash.slice(1), name: title(links[at]) } });
+    if (kept && chapters.has(here) && (moved || !held || goal && at >= 0)) write({ last: at < 0 ? { page: here } : { page: here, section: links[at].hash.slice(1), name: title(links[at]) } });
     follow();
   }
   // the current entry stays in view in the list
@@ -348,13 +377,17 @@
     const entry = links[at] || current;
     if (!entry || !nav.clientHeight || nav.matches(":hover")) return;
     const box = entry.getBoundingClientRect(), view = nav.getBoundingClientRect();
-    if (box.top < view.top + 20 || box.bottom > view.bottom - 40) nav.scrollTop += box.top - view.top - view.height / 3;
+    const covered = nav.querySelector(".cb-nav-left")?.offsetHeight || 0; // by the line that stays at the top of a phone's panel
+    if (box.top < view.top + Math.max(20, covered) || box.bottom > view.bottom - 40) nav.scrollTop += box.top - view.top - view.height / 3;
   }
   const again = () => { if (!frame) frame = requestAnimationFrame(place); };
   addEventListener("scroll", again, { passive: true });
   addEventListener("resize", again);
   document.fonts.ready.then(again);
-  new ResizeObserver(again).observe(main); // interactive figures and formulas are drawn late
+  new ResizeObserver(() => { hold(); again(); }).observe(main); // interactive figures and formulas are drawn late
+  // a page from the back/forward cache is shown again after another may have been stored
+  addEventListener("pageshow", (event) => { if (event.persisted) { held = Object(read().last).page === here; at = null; again(); } });
+  hold();
   place();
 })();
 </script>

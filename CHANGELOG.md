@@ -1,10 +1,47 @@
 # Changelog
 
-## 2.3.0
+## 2.4.0
 
 - New option `coursebook.math: local`: the book serves MathJax 4.1.3 and its fonts itself and leaves out the polyfill, so
   that formulas are drawn without a connection to another host. Without the option the output does not change
 - The extension is 8.2 MB larger in every course, whether the option is set or not
+
+## 2.3.3
+
+These change only what is printed, in every course:
+
+- Code is black in every browser and from both themes. From the light theme it was printed in the colours of the
+  highlighting, and so it was from the dark theme where the browser reports a light colour scheme while printing
+- The markers of code annotations are no longer invisible when printed from the dark theme
+
+## 2.3.2
+
+These change only courses with `coursebook.navigator: true`:
+
+- An address with a section now stays at that section while figures and formulas above it are still getting their
+  height, until the reader moves
+- After a reload, a position that the browser restores a little too high no longer replaces the stored section. The
+  stored section of the chapter where the reader stopped now changes only once the reader moves, with the wheel, touch,
+  a key or the pointer, or opens an address with a section
+- A chapter shown again from the back/forward cache is stored again
+
+## 2.3.1
+
+- In courses with `coursebook.navigator: true`, opening the chapter where the reader stopped no longer erases the stored
+  section before the page is scrolled, so the Continue link keeps it. It was lost on opening the chapter again from the
+  chapter list, and in Firefox and WebKit also on a reload
+
+## 2.3.0
+
+These change only courses with `coursebook.navigator: true`:
+
+- After one window height of scrolling, a button at the bottom right goes back to the top of the page
+- On a chapter the running head names the chapter after the book title and says how many chapters come after it. It
+  no longer names the part there, which stays in the chapter list. On phones the chapter takes the place of the book
+  title and the number left is at the top of the Contents panel
+- A dot follows the chapter number in the title, the running head and the links to the previous and the next chapter
+- So that margin notes and the footer stay clear of the button, the margin column is 10rem instead of 12rem between
+  1200 and 1359 px, and from 992 px the space at the right edge and beside the footer is wider
 
 ## 2.2.0
 
