@@ -21,4 +21,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Exceptions: _extensions/coursebook/numeric.csl is licensed under CC BY-SA 3.0,
-and the fonts in _extensions/coursebook/fonts/ under the SIL Open Font License 1.1.
+the fonts in _extensions/coursebook/fonts/ under the SIL Open Font License 1.1,
+and the files in _extensions/coursebook/mathjax-local/ and ojs-local/ under the licences found there.

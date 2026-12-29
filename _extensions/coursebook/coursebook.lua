@@ -77,6 +77,7 @@ end
 
 -- coursebook.math: local. Pandoc's template variables give way to metadata of the same name: `math` takes the place of
 -- the script from the CDN, and `mathjax` off drops the polyfill that Quarto puts before it
+-- The two libraries that {ojs} pages load from a CDN come with the book too, see ojs-local.js
 local function serve_math(meta, value)
   value = pandoc.utils.stringify(value)
   if value ~= "local" then error("coursebook: coursebook.math must be \"local\", not " .. value) end
@@ -85,21 +86,25 @@ local function serve_math(meta, value)
   if not pandoc.layout.render(pandoc.template.apply(template, { math = "cb-probe" })):find("cb-probe", 1, true) then
     error("coursebook: coursebook.math cannot be used with embed-resources")
   end
-  local files = {}
-  local function add(folder, name)
+  local function files_in(folder, name, files)
     for _, entry in ipairs(pandoc.system.list_directory(folder)) do
       local path = pandoc.path.join({ folder, entry })
       -- list_directory fails on a file
-      if pcall(pandoc.system.list_directory, path) then add(path, name .. entry .. "/")
+      if pcall(pandoc.system.list_directory, path) then files_in(path, name .. entry .. "/", files)
       else table.insert(files, { name = name .. entry, path = path }) end
     end
+    return files
   end
-  add(pandoc.path.join({ pandoc.path.directory(PANDOC_SCRIPT_FILE), "mathjax-local" }), "")
+  local function shipped(folder)
+    return files_in(pandoc.path.join({ pandoc.path.directory(PANDOC_SCRIPT_FILE), folder }), "", {})
+  end
   -- both are deferred, so mathjax-config.js runs after any window.MathJax that the course sets and before MathJax
-  quarto.doc.add_html_dependency({ name = "mathjax", version = "4.1.3", resources = files, scripts = {
+  quarto.doc.add_html_dependency({ name = "mathjax", version = "4.1.3", resources = shipped("mathjax-local"), scripts = {
     { path = "mathjax-config.js", attribs = { defer = "" } },
     { path = "mathjax-local/tex-chtml.js", attribs = { defer = "" } },
   } })
+  -- not deferred: it has to be there before the {ojs} runtime, a module script, loads its first library
+  quarto.doc.add_html_dependency({ name = "coursebook-ojs", resources = shipped("ojs-local"), scripts = { "ojs-local.js" } })
   meta.mathjax = false
   meta.math = pandoc.MetaInlines({ pandoc.RawInline("html", "<!-- MathJax is served with the book -->") })
 end

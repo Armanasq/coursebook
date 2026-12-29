@@ -89,7 +89,7 @@ flowchart LR
 MATH_BOOK = """project: {type: book, output-dir: _book}
 book:
   title: Small book
-  chapters: [index.qmd, chapters/one/index.qmd, chapters/two/index.qmd]
+  chapters: [index.qmd, chapters/one/index.qmd, chapters/two/index.qmd, chapters/three/index.qmd]
 coursebook: {math: local}
 format:
   coursebook-html:
@@ -101,6 +101,10 @@ MATH_PAGES = {
     "chapters/one/index": "# One\n\n$\\mathfrak{g}$, $\\mathscr{L}$, $\\RR$, $\\boldsymbol{\\beta}$, $\\cancel{x}$ and $\\ce{H2O}$.\n\n"
     "$$\ny = " + " + ".join(f"a_{{{n}}} x_{{{n}}}" for n in range(1, 15)) + "\n$$ {#eq-wide}\n\n$$\nE = m c^2\n$$ {#eq-short}\n\nSee @eq-short.\n",
     "chapters/two/index": "# Two\n\nA page without formulas, see @eq-short.\n",
+    # `import` makes Quarto's runtime load marked and highlight.js; of the three languages, highlight.js holds javascript
+    # itself, fetches python when it is wanted, and arduino brings cpp with it
+    "chapters/three/index": '# Three\n\n```{ojs}\n//| echo: false\nimport {twice} from "./double.js"\ntwice(21)\n```\n\n'
+    "```{ojs}\n//| echo: false\nmd`\n~~~javascript\nconst a = 1\n~~~\n\n~~~python\nimport os\n~~~\n\n~~~arduino\nint a = 1;\n~~~\n`\n```\n",
 }
 
 
@@ -150,6 +154,7 @@ def math_book(folder):
     for page, text in MATH_PAGES.items():
         (target / page).parent.mkdir(parents=True, exist_ok=True)
         (target / f"{page}.qmd").write_text(text)
+    (target / "chapters/three/double.js").write_text("export const twice = n => 2 * n;\n")
     shutil.copytree(ROOT / "_extensions", target / "_extensions")
     (target / "_quarto.yml").write_text(MATH_BOOK)
     quarto(target)
@@ -551,7 +556,7 @@ def local_math(site):
         context.on("response", lambda response: missing.append(response.url) if response.status >= 400 and not response.url.endswith("/favicon.ico") else None)
         page = context.new_page()
         page.on("pageerror", lambda error: check("math: local: no script error", str(error), None))
-        for address, formulas in (("", 2), ("chapters/one/", 8), ("chapters/two/", 0)):
+        for address, formulas in (("", 2), ("chapters/one/", 8), ("chapters/two/", 0), ("chapters/three/", 0)):
             site.go(page, "math/_book/" + address)
             name = f"math: local: {address or 'preface'} {width}"
             # speech is added by a worker that MathJax starts after the page is set
@@ -562,7 +567,11 @@ def local_math(site):
                 if width == 390:
                     wide = page.locator("#eq-wide mjx-container")
                     check(f"{name}: a wide equation scrolls in its box", (page.evaluate("document.documentElement.scrollWidth"), wide.evaluate("n => { n.scrollLeft = 100; return n.scrollLeft > 0 }")), (390, True))
-            if address and width == 1440:
+            if address == "chapters/three/":
+                # the second cell: the first also holds a hidden, highlighted copy of its `import` line
+                page.wait_for_function("document.querySelectorAll('[id^=ojs-cell-2] pre code:has([class^=hljs-])').length === 3")
+                check(f"{name}: the {{ojs}} cells run", page.evaluate("[document.querySelectorAll('.callout-important, .observablehq--error').length, [...document.querySelectorAll('[id^=ojs-cell-1-]')].map(n => n.innerText).join('').trim()]"), [0, "42"])
+            if address in ("chapters/one/", "chapters/two/") and width == 1440:
                 # on page two the preview comes from another page
                 page.locator("main a.quarto-xref").hover()
                 preview = page.locator(".tippy-content mjx-container")

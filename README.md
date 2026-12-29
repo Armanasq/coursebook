@@ -179,22 +179,23 @@ links to the previous and the next page. Sections stay unnumbered, and `@sec-` r
 resolve, as in any unnumbered chapter of a book. The render stops with an error if a chapter in a part is numbered by
 Quarto as well.
 
-### Formulas without a connection
+### Without a connection
 
-A page takes MathJax from `cdn.jsdelivr.net` and a polyfill from `cdnjs.cloudflare.com`. A book can serve MathJax itself:
+A page takes MathJax from `cdn.jsdelivr.net` and a polyfill from `cdnjs.cloudflare.com`. A page whose `{ojs}` cells
+`import` also takes marked and highlight.js from `cdn.jsdelivr.net`. A book can serve these itself:
 
 ```yaml
 coursebook:
   math: local
 ```
 
-MathJax 4.1.3, its fonts and its speech rules are then copied to `site_libs/` in the output, and the polyfill, which
-current browsers do not need, is left out. The book becomes 8.2 MB larger. A reader loads only the files that a page
-uses, and every page loads MathJax, also one without formulas. The limits:
+MathJax 4.1.3, its fonts and its speech rules, marked 0.3.12 and highlight.js 2.0.0 are then copied to `site_libs/` in
+the output, and the polyfill, which current browsers do not need, is left out. The book becomes 9.3 MB larger. A reader
+loads only the files that a page uses, and every page loads MathJax, also one without formulas. The limits:
 
 | Case | What happens |
 |---|---|
-| `{ojs}` cells | Their libraries still come from a CDN, so a page with such cells is not free of other hosts |
+| `{ojs}` cells that use `Inputs`, `Plot`, `d3`, `htl`, `tex` or another library that Observable fetches when asked, or that call `require` | These are still fetched from a CDN, so such a page is not free of other hosts |
 | `embed-resources: true` | The render stops with an error |
 | SVG renderer in the MathJax menu | Not included. Choosing it changes nothing |
 | Font extensions | Only the one for `\ce` is included, not those for `\require{bbm}`, `dsfont` or `bboldx` |
@@ -257,12 +258,14 @@ _extensions/coursebook/
 ├── coursebook-dark.scss    the same, dark
 ├── coursebook.css          layout and components
 ├── coursebook.html         places search and tools in the running head, section list, figure labels, scrolling boxes, navigator
-├── coursebook.lua          running head, chapter numbers from zero, MathJax served with the book; one gallery for the images of a page
+├── coursebook.lua          running head, chapter numbers from zero, what is served with the book; one gallery for the images of a page
 ├── roadmap.lua             the roadmap shortcode
 ├── numeric.csl             citation style
 ├── fonts.css, fonts/       self-hosted fonts and their licence
 ├── mathjax-config.js       settings of the MathJax that is served with a book
 ├── mathjax-local/          that MathJax, its fonts and its licence
+├── ojs-local.js            points {ojs} pages to the copies of their two libraries
+├── ojs-local/              those libraries and their licences
 _quarto.yml                 book configuration
 index.qmd                   landing page
 roadmap.qmd                 road map
@@ -270,7 +273,7 @@ chapters/                   one folder per chapter
 references.bib, .qmd        bibliography and its page
 404.qmd                     page for unknown addresses
 tools/figures.py            draws the sample figures
-tools/mathjax.py            fetches the files in mathjax-local/
+tools/mathjax.py            fetches the files in mathjax-local/ and ojs-local/
 tests/test_site.py          browser test of the sample course, run on pull requests
 .github/coursebook.yml      release and Quarto version the course uses
 .github/actions/update/     the updater: selects, verifies and installs a release
@@ -380,4 +383,6 @@ The extension and the sample course are released under the MIT licence (see `LIC
 licences: `numeric.csl` is derived from the IEEE style of the Citation Style Language project, CC BY-SA 3.0, and the fonts
 in `_extensions/coursebook/fonts/` are by Adobe under the SIL Open Font License 1.1 (`fonts/OFL.txt`). The files in
 `_extensions/coursebook/mathjax-local/` are MathJax, with its fonts and speech rules, under the Apache License 2.0
-(`mathjax-local/LICENSE`).
+(`mathjax-local/LICENSE`). In `_extensions/coursebook/ojs-local/`, marked is under the MIT licence
+(`ojs-local/marked/LICENSE`) and highlight.js under the BSD 3-Clause licence (`ojs-local/highlight/LICENSE`). The source,
+version and sha512 of every package are in `tools/mathjax.py`.
