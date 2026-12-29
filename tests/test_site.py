@@ -87,7 +87,14 @@ flowchart LR
 """
 
 
+def unbroken(value):  # WebKit ends what inner_text returns for some elements with a line break
+    if isinstance(value, str):
+        return value.removesuffix("\n")
+    return type(value)(map(unbroken, value)) if isinstance(value, (list, tuple)) else value
+
+
 def check(name, value, expected=True):
+    value = unbroken(value)
     ok = value == expected
     print("ok  " if ok else "FAIL", name, "" if ok else f"got {value!r}, expected {expected!r}")
     if not ok:
@@ -250,10 +257,41 @@ def progress(site):
     check("Continue link", (first.inner_text(), "02-weights-and-outliers/#sec-outlier" in first.evaluate("a => a.href")), ("Continue: Weights and outliers, One bad point", True))
     first.click()
     page.wait_for_timeout(1000)
-    check("it leads to the section", page.locator(".cb-nav [aria-current=location]").inner_text(), "2.2\nOne bad point")
+    check("it leads to the section", page.locator(".cb-nav [aria-current=location]").all_inner_texts(), ["2.2\nOne bad point"])
     check("one key for the course", page.evaluate(KEY), ["coursebook:/on/_book/"])
     page.locator(".cb-done").click()
     check("mark can be taken back", page.locator(".cb-nav-count").inner_text(), "0 of 2 done")
+    chapter, section = "Continue: Weights and outliers", "Continue: Weights and outliers, One bad point"
+
+    def offered():  # the link on the landing page after leaving the page that is open
+        site.go(page, "on/_book/index.html")
+        return first.inner_text()
+
+    def from_the_list(name):
+        site.go(page, "on/_book/index.html")
+        with page.expect_navigation():
+            page.locator(".cb-nav-name", has_text=name).click()
+        page.evaluate("document.fonts.ready")
+        page.wait_for_timeout(600)
+
+    def scroll(y):
+        page.evaluate(f"scrollTo(0, {y})")
+        settle(page)
+
+    site.go(page, "on/_book/" + TWO + "#sec-outlier")
+    check("an address with a section stores it", offered(), section)
+    from_the_list("Weights and outliers")
+    check("opening the same chapter at the top keeps the section", (page.evaluate("scrollY"), offered()), (0, section))
+    from_the_list("Weights and outliers")
+    scroll(50)
+    check("a move above the first section stores the chapter alone", offered(), chapter)
+    site.go(page, "on/_book/" + TWO + "#sec-outlier")
+    check("an address with a section of the stored chapter stores it", offered(), section)
+    from_the_list("Fitting a line")
+    check("another chapter is stored at once", offered(), "Continue: Fitting a line")
+    site.go(page, "on/_book/" + TWO + "#sec-outlier")
+    scroll(0)
+    check("back at the top the chapter is stored alone", offered(), chapter)
     site.go(page, "zero/_book/index.html")
     check("another course on the same host starts empty", (page.locator(".cb-nav-count").inner_text(), first.inner_text()), ("0 of 2 done", "Start with the first chapter"))
     page.evaluate("localStorage.setItem('coursebook:/on/_book/', '[broken')")

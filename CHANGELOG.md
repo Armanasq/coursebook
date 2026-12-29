@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1
+
+- In courses with `coursebook.navigator: true`, opening the chapter where the reader stopped no longer erases the stored
+  section before the page is scrolled, so the Continue link keeps it. It was lost on opening the chapter again from the
+  chapter list, and in Firefox and WebKit also on a reload
+
 ## 2.3.0
 
 These change only courses with `coursebook.navigator: true`:

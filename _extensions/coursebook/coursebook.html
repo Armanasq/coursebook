@@ -345,6 +345,9 @@
   // Where the reader is: the last heading above the upper edge. At the foot of the page it is the last one,
   // or the one just asked for if the page is too short to bring it up
   let at = null, asked = -1, step = -1, frame = 0;
+  // Opening the chapter where the reader stopped keeps the stored section until the page is scrolled. A browser that
+  // restores the position does so after the page has loaded, or not at all
+  let held = Object(read().last).page === here;
   links.forEach((a, index) => a.addEventListener("click", () => { asked = index; }));
   function place() {
     frame = 0;
@@ -354,6 +357,7 @@
     if (scrollY > 0 && innerHeight + scrollY >= page.scrollHeight - 2) now = targets[asked] && top(targets[asked]) >= 0 && top(targets[asked]) < innerHeight ? asked : links.length - 1;
     bar.hidden = steps.length < 2 || main.scrollHeight <= 10000;
     up.hidden = scrollY <= innerHeight;
+    if (held && scrollY > 0) { held = false; at = null; } // store the place now, even if the section is the same
     if (now === at) return;
     at = now;
     links.forEach((a, index) => { if (index === at) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
@@ -361,7 +365,7 @@
     back.disabled = step < 1;
     next.disabled = step === steps.length - 1;
     say.replaceChildren(make("b", "", step < 0 ? steps.length + " sections" : "Section " + (step + 1) + " of " + steps.length), make("span", "", step < 0 ? "" : title(steps[step])));
-    if (kept && chapters.has(here)) write({ last: at < 0 ? { page: here } : { page: here, section: links[at].hash.slice(1), name: title(links[at]) } });
+    if (!held && kept && chapters.has(here)) write({ last: at < 0 ? { page: here } : { page: here, section: links[at].hash.slice(1), name: title(links[at]) } });
     follow();
   }
   // the current entry stays in view in the list
