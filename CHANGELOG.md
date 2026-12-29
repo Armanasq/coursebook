@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.2
+
+These change only courses with `coursebook.navigator: true`:
+
+- An address with a section now stays at that section while figures and formulas above it are still getting their
+  height, until the reader moves
+- After a reload, a position that the browser restores a little too high no longer replaces the stored section. The
+  stored section of the chapter where the reader stopped now changes only once the reader moves, with the wheel, touch,
+  a key or the pointer, or opens an address with a section
+- A chapter shown again from the back/forward cache is stored again
+
 ## 2.3.1
 
 - In courses with `coursebook.navigator: true`, opening the chapter where the reader stopped no longer erases the stored
