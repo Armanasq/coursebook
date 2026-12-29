@@ -1,4 +1,5 @@
-"""Renders the sample course, the same course without the navigator, one numbered from zero and a small website, and checks them in a browser.
+"""Renders the sample course, the same course without the navigator, one numbered from zero, a small website and a small
+book with coursebook.math: local, and checks them in a browser.
 
     pip install playwright && playwright install chromium
     python3 tests/test_site.py
@@ -85,6 +86,26 @@ flowchart LR
   style C fill:#ffee00
 ```
 """
+MATH_BOOK = """project: {type: book, output-dir: _book}
+book:
+  title: Small book
+  chapters: [index.qmd, chapters/one/index.qmd, chapters/two/index.qmd, chapters/three/index.qmd]
+coursebook: {math: local}
+format:
+  coursebook-html:
+    include-in-header: {text: '<script>window.MathJax = {tex: {macros: {RR: "{\\mathbb{R}}"}}}</script>'}
+"""
+# fraktur, script, mhchem and cancel are each loaded by MathJax only when a page needs them
+MATH_PAGES = {
+    "index": "# Preface {.unnumbered}\n\nInline $a^2$ and a display\n\n$$\nb = \\int_0^1 x\\,dx\n$$\n\nSee @eq-wide.\n",
+    "chapters/one/index": "# One\n\n$\\mathfrak{g}$, $\\mathscr{L}$, $\\RR$, $\\boldsymbol{\\beta}$, $\\cancel{x}$ and $\\ce{H2O}$.\n\n"
+    "$$\ny = " + " + ".join(f"a_{{{n}}} x_{{{n}}}" for n in range(1, 15)) + "\n$$ {#eq-wide}\n\n$$\nE = m c^2\n$$ {#eq-short}\n\nSee @eq-short.\n",
+    "chapters/two/index": "# Two\n\nA page without formulas, see @eq-short.\n",
+    # `import` makes Quarto's runtime load marked and highlight.js; of the three languages, highlight.js holds javascript
+    # itself, fetches python when it is wanted, and arduino brings cpp with it
+    "chapters/three/index": '# Three\n\n```{ojs}\n//| echo: false\nimport {twice} from "./double.js"\ntwice(21)\n```\n\n'
+    "```{ojs}\n//| echo: false\nmd`\n~~~javascript\nconst a = 1\n~~~\n\n~~~python\nimport os\n~~~\n\n~~~arduino\nint a = 1;\n~~~\n`\n```\n",
+}
 
 
 def unbroken(value):  # WebKit ends what inner_text returns for some elements with a line break
@@ -128,9 +149,22 @@ def website(folder):
     quarto(target)
 
 
+def math_book(folder):
+    target = folder / "math"
+    for page, text in MATH_PAGES.items():
+        (target / page).parent.mkdir(parents=True, exist_ok=True)
+        (target / f"{page}.qmd").write_text(text)
+    (target / "chapters/three/double.js").write_text("export const twice = n => 2 * n;\n")
+    shutil.copytree(ROOT / "_extensions", target / "_extensions")
+    (target / "_quarto.yml").write_text(MATH_BOOK)
+    quarto(target)
+    pages = "".join(file.read_text() for file in (target / "_book").rglob("*.html"))
+    check("math: local: no CDN and no polyfill in any page", ("cdn.jsdelivr.net" in pages, "polyfill" in pages), (False, False))
+
+
 class Site:
-    def __init__(self, browser, base):
-        self.browser, self.base = browser, base
+    def __init__(self, browser, base, folder):
+        self.browser, self.base, self.folder = browser, base, folder
 
     def open(self, address, width=1440, theme="light", script=None, **options):
         context = self.browser.new_context(viewport={"width": width, "height": 900}, color_scheme=theme, **options)
@@ -511,6 +545,49 @@ def websites(site):
     page.context.close()
 
 
+def local_math(site):
+    outside, missing = [], []
+    for width in (1440, 390):
+        context = site.browser.new_context(viewport={"width": width, "height": 900})
+        if width == 390:  # a reader who once chose the SVG renderer, which is not shipped
+            context.add_init_script("localStorage.setItem('MathJax-Menu-Settings', JSON.stringify({renderer: 'SVG'}))")
+        context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(site.base) else route.abort())
+        context.on("request", lambda request: None if request.url.startswith((site.base, "data:", "blob:")) else outside.append(request.url))
+        context.on("response", lambda response: missing.append(response.url) if response.status >= 400 and not response.url.endswith("/favicon.ico") else None)
+        page = context.new_page()
+        page.on("pageerror", lambda error: check("math: local: no script error", str(error), None))
+        for address, formulas in (("", 2), ("chapters/one/", 8), ("chapters/two/", 0), ("chapters/three/", 0)):
+            site.go(page, "math/_book/" + address)
+            name = f"math: local: {address or 'preface'} {width}"
+            # speech is added by a worker that MathJax starts after the page is set
+            page.wait_for_function("window.MathJax && MathJax.startup && document.querySelectorAll('mjx-container[has-speech]').length === document.querySelectorAll('span.math').length")
+            check(f"{name}: every formula is set", page.evaluate("[document.querySelectorAll('span.math').length, document.querySelectorAll('span.math > mjx-container').length, document.querySelectorAll('mjx-merror, [data-mjx-error]').length]"), [formulas, formulas, 0])
+            if address == "chapters/one/":
+                check(f"{name}: equations are numbered", page.evaluate("[...document.querySelectorAll('mjx-container[display=true]')].map(n => /1\\.[12]/.exec(n.getAttribute('data-semantic-speech-none'))[0])"), ["1.1", "1.2"])
+                if width == 390:
+                    wide = page.locator("#eq-wide mjx-container")
+                    check(f"{name}: a wide equation scrolls in its box", (page.evaluate("document.documentElement.scrollWidth"), wide.evaluate("n => { n.scrollLeft = 100; return n.scrollLeft > 0 }")), (390, True))
+            if address == "chapters/three/":
+                # the second cell: the first also holds a hidden, highlighted copy of its `import` line
+                page.wait_for_function("document.querySelectorAll('[id^=ojs-cell-2] pre code:has([class^=hljs-])').length === 3")
+                check(f"{name}: the {{ojs}} cells run", page.evaluate("[document.querySelectorAll('.callout-important, .observablehq--error').length, document.querySelector('[id^=ojs-cell-1-]').closest('.cell').innerText.trim()]"), [0, "42"])
+            if address in ("chapters/one/", "chapters/two/") and width == 1440:
+                # on page two the preview comes from another page
+                page.locator("main a.quarto-xref").hover()
+                preview = page.locator(".tippy-content mjx-container")
+                preview.wait_for()
+                check(f"{name}: the preview holds the equation", preview.is_visible())
+        context.close()
+    check("math: local: no request to another host", outside, [])
+    check("math: local: no file is missing", missing, [])
+
+    page = site.browser.new_page()
+    page.goto((site.folder / "math/_book/chapters/one/index.html").as_uri())
+    page.wait_for_function("document.querySelectorAll('mjx-assistive-mml').length === 8")
+    check("math: local: opened from disk, every formula is set", page.locator("span.math > mjx-container").count(), 8)
+    page.close()
+
+
 CONTRAST = """selector => { const light = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
   const node = document.querySelector(selector); let back = node; while (/, 0\\)$|transparent/.test(getComputedStyle(back).backgroundColor)) back = back.parentElement;
   const a = light(getComputedStyle(node).color), b = light(getComputedStyle(back).backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }"""
@@ -607,8 +684,11 @@ def main():
         render(folder, "zero", ("_quarto.yml", r"^  navigator: true\n", '  navigator: true\n  chapters-from: "00"\n'),
                (ONE.replace("html", "qmd"), r"\{#sec-line\}", "{#sec-line .unnumbered}"), (TWO.replace("html", "qmd"), r"\{#sec-weights\}", "{#sec-weights .unnumbered}"))
         website(folder)
+        math_book(folder)
         for name, message, change in (
             ("numbered", "needs {.unnumbered}", ("_quarto.yml", r"^  navigator: true\n", '  chapters-from: "00"\n')),
+            ("cdn", "coursebook.math must be", ("_quarto.yml", r"^  navigator: true\n", "  math: cdn\n")),
+            ("embed", "cannot be used with embed-resources", ("_quarto.yml", r"^  navigator: true\n((?s:.*))coursebook-html: default", "  math: local\n\\1coursebook-html: {embed-resources: true}")),
             ("word", "must be a number", ("_quarto.yml", r"^  navigator: true\n", "  chapters-from: zero\n")),
             ("argument", "unknown argument", ("index.qmd", "roadmap overview", "roadmap overviews")),
         ):
@@ -623,8 +703,8 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel=os.environ.get("CB_CHANNEL"))
-            site = Site(browser, f"http://127.0.0.1:{server.server_port}/")
-            for run in (navigator, step_bar, chapter_in_head, to_the_top, progress, without_option, numbers, websites, elements, layout):
+            site = Site(browser, f"http://127.0.0.1:{server.server_port}/", folder)
+            for run in (local_math, navigator, step_bar, chapter_in_head, to_the_top, progress, without_option, numbers, websites, elements, layout):
                 try:
                     run(site)
                 except PlaywrightError as error:

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0
+
+- New option `coursebook.math: local`: the book serves MathJax 4.1.3 and its fonts itself, and marked and highlight.js,
+  which pages with `{ojs}` cells otherwise fetch from a CDN, and leaves out the polyfill. So formulas and such cells work
+  without a connection to another host; libraries that a cell asks for, such as `Inputs` or `d3`, are still fetched.
+  Without the option the output does not change
+- The extension is 9.3 MB larger in every course, whether the option is set or not
+
 ## 2.3.3
 
 These change only what is printed, in every course:
