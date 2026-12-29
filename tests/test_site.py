@@ -22,6 +22,23 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOTS = os.environ.get("CB_SHOTS")
 ONE, TWO, PARTS = "chapters/01-fitting-a-line/index.html", "chapters/02-weights-and-outliers/index.html", "chapters/03-components/index.html"
 WIDTHS, THEMES = (1440, 1024, 390, 320), ("light", "dark")
+# what the running head shows, with the slash and the dot that the stylesheet draws
+HEAD = """() => { const drawn = (n, p) => { const c = getComputedStyle(n, p).content; return c === 'none' || c === 'normal' ? '' : c.slice(1, -1); };
+  const read = n => n.nodeType === 3 ? n.textContent : getComputedStyle(n).display === 'none' ? '' : ' ' + drawn(n, '::before') + ' ' + [...n.childNodes].map(read).join('') + drawn(n, '::after') + ' ';
+  return [...document.querySelectorAll('.cb-head > :is(a, span)')].map(n => read(n).replace(/\\s+/g, ' ').trim()).filter(Boolean).join(' | ') }"""
+DOTS = "list => list.map(n => getComputedStyle(n, '::after').content)"
+# the text that the button to the top lies on
+UNDER = """() => { const b = document.querySelector('.cb-top').getBoundingClientRect(), found = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let node; (node = walker.nextNode());) {
+    if (!node.textContent.trim() || node.parentElement.closest('.cb-foot, .cb-nav, .cb-head, script, style') || !node.parentElement.checkVisibility({ visibilityProperty: true })) continue;
+    range.selectNodeContents(node);
+    const over = [...range.getClientRects()].filter(r => r.width > 1 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top);
+    if (!over.length) continue;
+    let from = b.left, to = b.right;  // what a box that scrolls sideways cuts off lies under nothing
+    for (let box = node.parentElement; box; box = box.parentElement) if (getComputedStyle(box).overflowX !== 'visible') { const r = box.getBoundingClientRect(); from = Math.max(from, r.left); to = Math.min(to, r.right); }
+    if (over.some(r => Math.max(r.left, from) < Math.min(r.right, to))) found.push(node.textContent.trim().slice(0, 40));
+  }
+  return found }"""
 KEY = "Object.keys(localStorage).filter(k => k.startsWith('coursebook:'))"
 failures = []
 
@@ -255,10 +272,120 @@ def progress(site):
     page.context.close()
 
 
+def chapter_in_head(site):
+    for course, one, two in (("on", "1", "2"), ("zero", "00", "01")):
+        for width in (1440, 768, 390):
+            for theme in THEMES:
+                for address, number, name, left in ((ONE, one, "Fitting a line", "1 chapter left"), (TWO, two, "Weights and outliers", "last chapter")):
+                    page, at = site.open(f"{course}/_book/{address}", width, theme), f"{course} {number} {width} {theme}"
+                    phone = width < 600
+                    check(f"head of a chapter: {at}", page.evaluate(HEAD), f"{number}. {name}" if phone else f"Least Squares | / {number}. {name} | {left}")
+                    check(f"dot after the number of the title: {at}", page.locator("h1.title .chapter-number").evaluate_all(DOTS), ['"."'])
+                    check(f"nothing scrolls sideways: {at}", page.evaluate("document.documentElement.scrollWidth"), width)
+                    if width < 1200:
+                        page.locator(".cb-head-open").click()
+                    top = page.locator(".cb-nav > :first-child")
+                    check(f"number left at the top of the panel on a phone: {at}", (page.locator(".cb-nav-left").is_visible(), top.inner_text() if phone else left), (phone, left))
+                    check(f"no dot in the chapter list: {at}", set(page.locator(".cb-nav .chapter-number").evaluate_all(DOTS)), {"none"})
+                    page.context.close()
+            for address, head in (("index.html", "Least Squares"), ("roadmap.html", "Least Squares"), (PARTS, "Least Squares | Appendices" if width >= 992 else "Least Squares")):
+                page = site.open(f"{course}/_book/{address}", width)
+                check(f"a page that is no chapter keeps its head: {course} {address} {width}", (page.evaluate(HEAD), page.locator(".cb-nav-left").count()), (head, 0))
+                page.context.close()
+
+    for width in (1440, 1200, 768, 390):
+        page = site.open("on/_book/" + TWO, width)
+        page.evaluate("document.querySelector('.cb-head-chapter').append(' and a title that goes on'.repeat(9))")
+        check(f"a long title is cut and stays on one row: {width}", page.evaluate("""() => { const head = document.querySelector('.cb-head'), name = head.querySelector('.cb-head-chapter'), box = name.getBoundingClientRect();
+            const others = [...head.querySelectorAll(':scope > :not(.cb-head-chapter)')].map(n => n.getBoundingClientRect()).filter(r => r.width);
+            return [name.scrollWidth > name.clientWidth, getComputedStyle(name).textOverflow, head.scrollWidth <= head.clientWidth, box.height < 30, others.every(r => r.right <= box.left + 1 || r.left >= box.right - 1)] }"""), [True, "ellipsis", True, True, True])
+        page.context.close()
+
+    page = site.open("on/_book/" + TWO, 390)
+    page.set_viewport_size({"width": 390, "height": 300})
+    page.locator(".cb-head-open").click()
+    check("the number left stays in view while the list is scrolled", page.evaluate("""() => { const nav = document.querySelector('.cb-nav'); nav.scrollTop = nav.scrollHeight;
+        const panel = nav.getBoundingClientRect(), line = nav.querySelector('.cb-nav-left').getBoundingClientRect(); return [nav.scrollTop > 0, Math.abs(line.top - panel.top) < 1] }"""), [True, True])
+    page.context.close()
+
+    page = site.open("on/_book/" + TWO)
+    check("cards: a dot after a chapter, none after an appendix", page.locator(".page-navigation .chapter-number").evaluate_all(DOTS), ['"."', "none"])
+    check("the tab title has no dot", page.title(), "2\xa0 Weights and outliers \u2013 Least Squares")
+    titles = [[entry["title"] for entry in page.request.get(f"{site.base}{course}/_book/search.json").json()] for course in ("on", "off")]
+    check("the search index has the titles it had", titles[0], titles[1])
+    site.go(page, "on/_book/roadmap.html")
+    check("no dot on the road map", set(page.locator(".cb-ch-n").evaluate_all(DOTS)), {"none"})
+    page.context.close()
+
+
+def to_the_top(site):
+    for width in (1440, 1280, 1200, 992, 768, 390):
+        for theme in THEMES if width in (1440, 768, 390) else THEMES[:1]:
+            for address in (PARTS, TWO):
+                page, at = site.open("on/_book/" + address, width, theme), f"{address.split('/')[1]} {width} {theme}"
+                up = page.locator(".cb-top")
+                bar = page.locator(".cb-steps").is_visible()
+                check(f"no button at the top: {at}", up.is_visible(), False)
+                page.evaluate("scrollTo(0, innerHeight)")
+                settle(page)
+                check(f"no button after one window height: {at}", up.is_visible(), False)
+                arrow = page.locator(".cb-steps button").last
+                before = arrow.bounding_box() if bar else None
+                page.evaluate("scrollTo(0, innerHeight + 100)")
+                settle(page)
+                check(f"button further down: {at}", page.get_by_role("button", name="Back to top").is_visible())
+                if bar:
+                    check(f"the arrows of the bar stay where they were: {at}", arrow.bounding_box(), before)
+                    check(f"button clear of the bar's controls: {at}", up.bounding_box()["x"] >= arrow.bounding_box()["x"] + arrow.bounding_box()["width"])
+                box = up.bounding_box()
+                check(f"button of 40 px or more at the bottom right: {at}", box["width"] >= 40 and box["height"] >= 40 and width - 20 <= box["x"] + box["width"] <= width and 880 <= box["y"] + box["height"] <= 900)
+                check(f"hairline border and page background: {at}", up.evaluate("b => [getComputedStyle(b).borderTopWidth, getComputedStyle(b).backgroundColor === getComputedStyle(document.body).backgroundColor, b.textContent]"), ["1px", True, "\u2191"])
+                end = page.evaluate("document.documentElement.scrollHeight - innerHeight")
+                if width < 768:
+                    check(f"a strip across the window lies under the button: {at}", page.evaluate("""() => { const foot = document.querySelector('.cb-foot'), r = foot.getBoundingClientRect();
+                        return [r.left, r.width === innerWidth, getComputedStyle(foot).backgroundColor === getComputedStyle(document.body).backgroundColor] }"""), [0, True, True])
+                else:
+                    covered = []
+                    for y in (*range(901, end, 450), *(end - short for short in (60, 40, 20) if end - short > 900)):  # the footer comes up last
+                        page.evaluate(f"scrollTo(0, {y})")
+                        page.wait_for_timeout(60)
+                        covered += page.evaluate(UNDER)
+                    check(f"the button lies on no text: {at}", covered, [])
+                page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+                settle(page)
+                if up.is_visible():
+                    check(f"at the end of the page no text is under the button: {at}", page.evaluate(UNDER), [])
+                    check(f"at the end of the page the footer is above the button: {at}", page.evaluate("document.querySelector('.nav-footer').getBoundingClientRect().bottom <= document.querySelector('.cb-foot').getBoundingClientRect().top + 1"))
+                    page.evaluate("scrollBy(0, -200)")
+                    settle(page)
+                    check(f"button while scrolling up: {at}", up.is_visible())
+                    up.click()
+                    settle(page)
+                    check(f"to the top, with the focus: {at}", page.evaluate("[scrollY, document.activeElement === document.querySelector('main')]"), [0, True])
+                    check(f"and gone there: {at}", up.is_visible(), False)
+                page.context.close()
+
+    page = site.open("on/_book/" + PARTS, 390, reduced_motion="reduce")
+    page.evaluate("scrollTo(0, 3000)")
+    settle(page)
+    check("no animation with reduced motion", page.evaluate("document.querySelector('.cb-top').click(), scrollY"), 0)
+    page.evaluate("scrollTo(0, 3000)")
+    settle(page)
+    page.locator(".cb-top").focus()
+    page.keyboard.press("Enter")
+    check("the button works from the keyboard", page.evaluate("[scrollY, document.activeElement.tagName]"), [0, "MAIN"])
+    page.evaluate("scrollTo(0, 3000)")
+    settle(page)
+    page.emulate_media(media="print")
+    check("no button in print", page.locator(".cb-top").is_visible(), False)
+    page.context.close()
+
+
 def without_option(site):
     for width in (1440, 390):
         page = site.open("off/_book/" + TWO, width)
-        check(f"no navigator, {width}", page.locator(".cb-nav, .cb-head-open, .cb-done, .cb-steps, .cb-nav-count, .cb-contents details, .cb-navigator").count(), 0)
+        check(f"no navigator, {width}", page.locator(".cb-nav, .cb-head-open, .cb-done, .cb-steps, .cb-nav-count, .cb-contents details, .cb-navigator, .cb-top, .cb-head-chapter, .cb-head-left").count(), 0)
+        check(f"no dot after a chapter number, {width}", set(page.locator(".chapter-number").evaluate_all(DOTS)), {"none"})
         check(f"section list as before, {width}", (page.locator("#TOC").is_visible(), page.locator(".cb-contents").is_visible()), (width == 1440, width == 390))
         check(f"nothing stored, {width}", page.evaluate(KEY), [])
         page.context.close()
@@ -293,10 +420,14 @@ def numbers(site):
 
 def websites(site):
     page = site.open("web/_site/one/a.html")
-    check("website: title and part in the head", page.locator(".cb-head > :is(a, span)").all_inner_texts(), ["Small site", "First part"])
+    check("website: title, page and number left in the head", page.locator(".cb-head > :is(a, span)").all_inner_texts(), ["Small site", "Page one/a", "3 chapters left"])
     check("website: only the open chapter shows its pages", page.locator(".cb-nav-name:visible").all_inner_texts(), ["Page index", "First part", "Chapter one", "Page one/a", "Page one/b", "Chapter two"])
     check("website: every page in a section counts", page.locator(".cb-nav-count").inner_text(), "0 of 5 done")
     check("website: the card names the chapter", page.locator(".nav-page-next a").get_attribute("data-chapter"), "Chapter one")
+    site.go(page, "web/_site/two/a.html")
+    check("website: the last page of the sections", page.locator(".cb-head-left").inner_text(), "last chapter")
+    site.go(page, "web/_site/index.html")
+    check("website: a page outside the sections keeps its head", page.locator(".cb-head > :is(a, span)").all_inner_texts(), ["Small site"])
     page.context.close()
 
 
@@ -394,7 +525,7 @@ def main():
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel=os.environ.get("CB_CHANNEL"))
             site = Site(browser, f"http://127.0.0.1:{server.server_port}/")
-            for run in (navigator, step_bar, progress, without_option, numbers, websites, elements, layout):
+            for run in (navigator, step_bar, chapter_in_head, to_the_top, progress, without_option, numbers, websites, elements, layout):
                 try:
                     run(site)
                 except PlaywrightError as error:

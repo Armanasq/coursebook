@@ -151,7 +151,9 @@ shows its pages. The setting also gives a website project the running head, whic
 | Element | Behaviour |
 |---|---|
 | Chapter list | From 1200 px a column at the left edge in place of the section list, with the sections of the page under its own entry. Below 1200 px a panel behind the Contents button |
-| Running head | One row that stays at the top of the window. On phones the road map and source links move into the panel |
+| Running head | One row that stays at the top of the window. On a chapter it reads book title, a slash, number and title of the chapter, then how many chapters come after it, without the appendices. On phones the chapter takes the place of the book title, and the number left and the road map and source links move into the panel |
+| Chapter numbers | A dot follows the number in the title, the running head and the links to the previous and the next chapter. The chapter list and the road map have none |
+| Back to top | After one window height of scrolling, a button at the bottom right goes to the top of the page and moves the keyboard focus there. Below 768 px it lies on a strip across the foot, and beside the section bar where that is shown |
 | On this page | Below 1200 px the section list is folded under the title |
 | Section bar | Below 1200 px, on pages longer than 10,000 px, a bar at the foot names the section and leads to the one before and after |
 | Progress | A "Mark as done" button at the end of each chapter, a tick and a count in the list, and a first link "Continue" on a page with `.cb-actions` |
