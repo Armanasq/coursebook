@@ -75,10 +75,41 @@ local function parts_in(book)
   return count
 end
 
+-- coursebook.math: local. Pandoc's template variables give way to metadata of the same name: `math` takes the place of
+-- the script from the CDN, and `mathjax` off drops the polyfill that Quarto puts before it
+local function serve_math(meta, value)
+  value = pandoc.utils.stringify(value)
+  if value ~= "local" then error("coursebook: coursebook.math must be \"local\", not " .. value) end
+  -- with embed-resources Quarto writes its own loader where the template has `math`, and the two copies draw nothing
+  local template = PANDOC_WRITER_OPTIONS.template
+  if not pandoc.layout.render(pandoc.template.apply(template, { math = "cb-probe" })):find("cb-probe", 1, true) then
+    error("coursebook: coursebook.math cannot be used with embed-resources")
+  end
+  local files = {}
+  local function add(folder, name)
+    for _, entry in ipairs(pandoc.system.list_directory(folder)) do
+      local path = pandoc.path.join({ folder, entry })
+      -- list_directory fails on a file
+      if pcall(pandoc.system.list_directory, path) then add(path, name .. entry .. "/")
+      else table.insert(files, { name = name .. entry, path = path }) end
+    end
+  end
+  add(pandoc.path.join({ pandoc.path.directory(PANDOC_SCRIPT_FILE), "mathjax-local" }), "")
+  -- both are deferred, so mathjax-config.js runs after any window.MathJax that the course sets and before MathJax
+  quarto.doc.add_html_dependency({ name = "mathjax", version = "4.1.3", resources = files, scripts = {
+    { path = "mathjax-config.js", attribs = { defer = "" } },
+    { path = "mathjax-local/tex-chtml.js", attribs = { defer = "" } },
+  } })
+  meta.mathjax = false
+  meta.math = pandoc.MetaInlines({ pandoc.RawInline("html", "<!-- MathJax is served with the book -->") })
+end
+
 function Meta(meta)
   local settings = meta.coursebook or {}
+  local served = settings.math ~= nil and quarto.doc.is_format("html")
+  if served then serve_math(meta, settings.math) end
   local navigator = settings.navigator == true
-  if not quarto.doc.is_format("html") or not (meta.book or navigator) then return nil end
+  if not quarto.doc.is_format("html") or not (meta.book or navigator) then return served and meta or nil end
   -- Quarto does not give filters the title of a website: the head stays hidden until coursebook.html has taken it from the page
   local book = meta.book or { title = "" }
   if not book.title then error("coursebook: book.title is missing from the project metadata") end
@@ -113,5 +144,5 @@ function Meta(meta)
     .. (part and ('<span class="cb-head-part">' .. part .. "</span>") or "")
     .. '<nav class="cb-head-nav" aria-label="Course">' .. table.concat(links) .. '<span class="cb-head-tools"></span></nav></header>'
   quarto.doc.include_text("before-body", head)
-  return from and meta or nil
+  return (from or served) and meta or nil
 end

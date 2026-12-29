@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0
+
+- New option `coursebook.math: local`: the book serves MathJax 4.1.3 and its fonts itself and leaves out the polyfill, so
+  that formulas are drawn without a connection to another host. Without the option the output does not change
+- The extension is 8.2 MB larger in every course, whether the option is set or not
+
 ## 2.2.0
 
 These changes affect every course:

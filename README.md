@@ -19,7 +19,7 @@ supports, and its appendix [The parts of a chapter](chapters/03-components/index
 | Course navigator | Optional. All chapters and the sections of the page in a column at the left, or in a panel on narrow screens, with marks for finished chapters |
 | Navigation | A running head with the course title, the current part, the road map, search, source and dark mode; the chapter's sections in the left margin, or as a list under the introduction on narrow screens; Previous/Next at the foot |
 | Headings | Chapter and section numbers set before the title in the muted colour |
-| Mathematics | MathJax, numbered display equations, cross-references with a preview on hover, horizontal scroll for wide equations on phones |
+| Mathematics | MathJax, from a CDN or served with the book, numbered display equations, cross-references with a preview on hover, horizontal scroll for wide equations on phones |
 | Figures | Width fitted to the text column, one lightbox gallery per page, captions labelled "Figure N", white backgrounds kept in dark mode |
 | Code | Syntax highlighting for light and dark, a file-name bar, a copy button, line numbers and numbered annotations; printed output set apart by a rule |
 | Wide content | Tables, code and printed output scroll in their own box, fade where more follows and keep the first column of a table in view |
@@ -177,6 +177,29 @@ links to the previous and the next page. Sections stay unnumbered, and `@sec-` r
 resolve, as in any unnumbered chapter of a book. The render stops with an error if a chapter in a part is numbered by
 Quarto as well.
 
+### Formulas without a connection
+
+A page takes MathJax from `cdn.jsdelivr.net` and a polyfill from `cdnjs.cloudflare.com`. A book can serve MathJax itself:
+
+```yaml
+coursebook:
+  math: local
+```
+
+MathJax 4.1.3, its fonts and its speech rules are then copied to `site_libs/` in the output, and the polyfill, which
+current browsers do not need, is left out. The book becomes 8.2 MB larger. A reader loads only the files that a page
+uses, and every page loads MathJax, also one without formulas. The limits:
+
+| Case | What happens |
+|---|---|
+| `{ojs}` cells | Their libraries still come from a CDN, so a page with such cells is not free of other hosts |
+| `embed-resources: true` | The render stops with an error |
+| SVG renderer in the MathJax menu | Not included. Choosing it changes nothing |
+| Font extensions | Only the one for `\ce` is included, not those for `\require{bbm}`, `dsfont` or `bboldx` |
+| Book opened from disk | Formulas are drawn and screen readers get MathML in place of spoken text. Previews and other scripts of Quarto need the folder to be served, for example with `python3 -m http.server` |
+
+Any other value of `math` stops the render.
+
 ### Wide tables
 
 A table wider than the column scrolls in its own box. A table of terms or settings can be stacked instead. Inside
@@ -232,10 +255,12 @@ _extensions/coursebook/
 ├── coursebook-dark.scss    the same, dark
 ├── coursebook.css          layout and components
 ├── coursebook.html         places search and tools in the running head, section list, figure labels, scrolling boxes, navigator
-├── coursebook.lua          running head, chapter numbers from zero; puts every image of a page in one gallery
+├── coursebook.lua          running head, chapter numbers from zero, MathJax served with the book; one gallery for the images of a page
 ├── roadmap.lua             the roadmap shortcode
 ├── numeric.csl             citation style
 ├── fonts.css, fonts/       self-hosted fonts and their licence
+├── mathjax-config.js       settings of the MathJax that is served with a book
+├── mathjax-local/          that MathJax, its fonts and its licence
 _quarto.yml                 book configuration
 index.qmd                   landing page
 roadmap.qmd                 road map
@@ -243,6 +268,7 @@ chapters/                   one folder per chapter
 references.bib, .qmd        bibliography and its page
 404.qmd                     page for unknown addresses
 tools/figures.py            draws the sample figures
+tools/mathjax.py            fetches the files in mathjax-local/
 tests/test_site.py          browser test of the sample course, run on pull requests
 .github/coursebook.yml      release and Quarto version the course uses
 .github/actions/update/     the updater: selects, verifies and installs a release
@@ -310,7 +336,7 @@ but a push to `.github/coursebook.yml` or a manual run still updates it.
 
 The public interface covered by this promise is the format name `coursebook-html`, the `.cb-*` classes, the
 `--cb-*` custom properties, the `roadmap` shortcode and its arguments, the `roadmap` and `description` front-matter keys,
-the `coursebook.roadmap`, `coursebook.navigator` and `coursebook.chapters-from` project keys, and the options set in `_extension.yml`. Anything else, such as the exact markup Quarto generates, is not covered.
+the `coursebook.roadmap`, `coursebook.navigator`, `coursebook.chapters-from` and `coursebook.math` project keys, and the options set in `_extension.yml`. Anything else, such as the exact markup Quarto generates, is not covered.
 
 ### Adapting the look without editing the format
 
@@ -348,6 +374,8 @@ The workflow can also be started by hand from the Actions tab, which tags the cu
 
 ## Licence
 
-The extension and the sample course are released under the MIT licence (see `LICENSE`). Two files keep their own
+The extension and the sample course are released under the MIT licence (see `LICENSE`). Some files keep their own
 licences: `numeric.csl` is derived from the IEEE style of the Citation Style Language project, CC BY-SA 3.0, and the fonts
-in `_extensions/coursebook/fonts/` are by Adobe under the SIL Open Font License 1.1 (`fonts/OFL.txt`).
+in `_extensions/coursebook/fonts/` are by Adobe under the SIL Open Font License 1.1 (`fonts/OFL.txt`). The files in
+`_extensions/coursebook/mathjax-local/` are MathJax, with its fonts and speech rules, under the Apache License 2.0
+(`mathjax-local/LICENSE`).
