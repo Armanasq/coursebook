@@ -570,7 +570,7 @@ def local_math(site):
             if address == "chapters/three/":
                 # the second cell: the first also holds a hidden, highlighted copy of its `import` line
                 page.wait_for_function("document.querySelectorAll('[id^=ojs-cell-2] pre code:has([class^=hljs-])').length === 3")
-                check(f"{name}: the {{ojs}} cells run", page.evaluate("[document.querySelectorAll('.callout-important, .observablehq--error').length, [...document.querySelectorAll('[id^=ojs-cell-1-]')].map(n => n.innerText).join('').trim()]"), [0, "42"])
+                check(f"{name}: the {{ojs}} cells run", page.evaluate("[document.querySelectorAll('.callout-important, .observablehq--error').length, document.querySelector('[id^=ojs-cell-1-]').closest('.cell').innerText.trim()]"), [0, "42"])
             if address in ("chapters/one/", "chapters/two/") and width == 1440:
                 # on page two the preview comes from another page
                 page.locator("main a.quarto-xref").hover()
