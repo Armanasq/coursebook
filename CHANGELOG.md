@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.0
+
+These change only courses with `coursebook.navigator: true`:
+
+- After one window height of scrolling, a button at the bottom right goes back to the top of the page
+- On a chapter the running head names the chapter after the book title and says how many chapters come after it. It
+  no longer names the part there, which stays in the chapter list. On phones the chapter takes the place of the book
+  title and the number left is at the top of the Contents panel
+- A dot follows the chapter number in the title, the running head and the links to the previous and the next chapter
+- So that margin notes and the footer stay clear of the button, the margin column is 10rem instead of 12rem between
+  1200 and 1359 px, and from 992 px the space at the right edge and beside the footer is wider
+
 ## 2.2.0
 
 These changes affect every course:
