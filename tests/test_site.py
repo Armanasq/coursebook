@@ -2,11 +2,16 @@
 book with coursebook.math: local, and checks them in a browser.
 
     pip install playwright && playwright install chromium
-    python3 tests/test_site.py
+    python3 tests/test_site.py [GROUP ...]
+
+The groups of checks (navigator, progress, layout and so on, see GROUPS) run side by side. Names on the command line choose some of them.
+Behind a proxy set HTTPS_PROXY: the pages load MathJax from a CDN.
 
 CB_CHANNEL=chrome uses an installed Chrome instead of the browser that playwright downloads. CB_SHOTS=folder keeps screenshots.
 """
+import concurrent.futures
 import functools
+import hashlib
 import http.server
 import os
 import re
@@ -15,6 +20,8 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
+import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
@@ -135,7 +142,7 @@ def render(folder, name, *changes, ok=True):
 def quarto(target, ok=True):
     result = subprocess.run(["quarto", "render"], cwd=target, capture_output=True, text=True)
     if ok and result.returncode:
-        sys.exit(result.stderr)
+        raise RuntimeError(result.stderr)  # sys.exit would only end the thread
     return result
 
 
@@ -162,12 +169,46 @@ def math_book(folder):
     check("math: local: no CDN and no polyfill in any page", ("cdn.jsdelivr.net" in pages, "polyfill" in pages), (False, False))
 
 
+fetched, fetching = {}, threading.Lock()
+KEPT = Path(tempfile.gettempdir()) / "coursebook-tests-cdn"
+
+
+def download(url):
+    """A file from a CDN, kept for the next run; its address names the version."""
+    file = KEPT / hashlib.sha256(url.encode()).hexdigest()
+    if not file.exists():
+        KEPT.mkdir(exist_ok=True)
+        for last in (False, False, True):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=8) as response:
+                    part = file.with_suffix(f".{os.getpid()}")
+                    part.write_bytes(response.headers.get_content_type().encode() + b"\n" + response.read())
+                part.replace(file)
+                break
+            except OSError:
+                if last:
+                    raise
+    kind, _, body = file.read_bytes().partition(b"\n")
+    return kind.decode(), body
+
+
+def once(route):
+    """Every page has an empty cache, and still each file from a CDN is fetched one time."""
+    url = route.request.url
+    with fetching:  # not with route.fetch(), which would serve other requests of this thread while it holds the lock
+        if url not in fetched:
+            fetched[url] = download(url)
+    kind, body = fetched[url]
+    route.fulfill(content_type=kind, headers={"access-control-allow-origin": "*"}, body=body)
+
+
 class Site:
     def __init__(self, browser, base, folder):
         self.browser, self.base, self.folder = browser, base, folder
 
     def open(self, address, width=1440, theme="light", script=None, **options):
         context = self.browser.new_context(viewport={"width": width, "height": 900}, color_scheme=theme, **options)
+        context.route(re.compile(r"^https://cdn"), once)
         if script:
             context.add_init_script(script)
         page = context.new_page()
@@ -186,24 +227,28 @@ def settle(page):
     page.wait_for_timeout(250)
 
 
-def layout(site):
-    for theme in THEMES:
-        for width in WIDTHS:
-            for address in ("index.html", "roadmap.html", TWO, PARTS):
-                page, name = site.open("on/_book/" + address, width, theme), f"{address} {width} {theme}"
-                check(f"nothing scrolls sideways: {name}", page.evaluate("document.documentElement.scrollWidth"), width)
-                check(f"one-row head, all of it inside: {name}", page.evaluate("""() => { const head = document.querySelector('.cb-head'), box = head.getBoundingClientRect();
-                    return head.scrollWidth <= head.clientWidth && box.height < 56 && [...head.querySelectorAll('a, button, span')].every(n => { const r = n.getBoundingClientRect(); return !r.width || (r.top >= 0 && r.bottom <= box.bottom && r.right <= innerWidth); }) }"""))
-                check(f"navigator is a column from 1200 px only: {name}", page.locator(".cb-nav").is_visible(), width >= 1200)
-                check(f"section list is folded below 1200 px: {name}", page.locator(".cb-contents summary").is_visible(), width < 1200 and address != "roadmap.html")
-                page.evaluate("scrollTo(0, 900)")
+def layout(theme, width):
+    def run(site):
+        for address in ("index.html", "roadmap.html", TWO, PARTS):
+            page, name = site.open("on/_book/" + address, width, theme), f"{address} {width} {theme}"
+            check(f"nothing scrolls sideways: {name}", page.evaluate("document.documentElement.scrollWidth"), width)
+            check(f"one-row head, all of it inside: {name}", page.evaluate("""() => { const head = document.querySelector('.cb-head'), box = head.getBoundingClientRect();
+                return head.scrollWidth <= head.clientWidth && box.height < 56 && [...head.querySelectorAll('a, button, span')].every(n => { const r = n.getBoundingClientRect(); return !r.width || (r.top >= 0 && r.bottom <= box.bottom && r.right <= innerWidth); }) }"""))
+            check(f"navigator is a column from 1200 px only: {name}", page.locator(".cb-nav").is_visible(), width >= 1200)
+            check(f"section list is folded below 1200 px: {name}", page.locator(".cb-contents summary").is_visible(), width < 1200 and address != "roadmap.html")
+            page.evaluate("scrollTo(0, 900)")
+            settle(page)
+            check(f"head stays: {name}", page.evaluate("document.querySelector('.cb-head').getBoundingClientRect().top"), 0)
+            if SHOTS:
+                page.evaluate("scrollTo(0, 0)")
                 settle(page)
-                check(f"head stays: {name}", page.evaluate("document.querySelector('.cb-head').getBoundingClientRect().top"), 0)
-                if SHOTS:
-                    page.evaluate("scrollTo(0, 0)")
-                    settle(page)
-                    page.screenshot(path=f"{SHOTS}/{address.split('/')[-2] if '/' in address else address[:-5]}-{width}-{theme}.png", full_page=True)
-                page.context.close()
+                page.screenshot(path=f"{SHOTS}/{address.split('/')[-2] if '/' in address else address[:-5]}-{width}-{theme}.png", full_page=True)
+            page.context.close()
+    run.__name__ = f"layout_{width}_{theme}"
+    return run
+
+
+def measure_of_text(site):
     for width, low, high in ((1440, 640, 660), (1200, 560, 660)):
         page = site.open("on/_book/" + PARTS, width)
         text, note = page.evaluate("[document.querySelector('main section p').getBoundingClientRect().width, document.querySelector('main .column-margin').getBoundingClientRect().left - document.querySelector('main section p').getBoundingClientRect().right]")
@@ -280,6 +325,17 @@ def reload(page):  # as a reader does: in Firefox Playwright's own reload is a n
     settle(page)
 
 
+def offered(site, page):  # the link on the landing page after leaving the page that is open
+    site.go(page, "on/_book/index.html")
+    return page.locator(".cb-actions a").first.inner_text()
+
+
+def wheel(page, by):  # a scroll by the reader, with the pointer on the text
+    page.mouse.move(720, 450)
+    page.mouse.wheel(0, by)
+    page.wait_for_timeout(600)
+
+
 def progress(site):
     page = site.open("on/_book/index.html")
     first = page.locator(".cb-actions a").first
@@ -295,17 +351,15 @@ def progress(site):
     check("mark survives a reload", (page.locator(".cb-nav-count").inner_text(), page.locator(".cb-nav-done").all_inner_texts(), page.locator(".cb-done").get_attribute("aria-pressed")), ("1 of 2 done", ["2\nWeights and outliers"], "true"))
     site.go(page, "on/_book/index.html")
     check("Continue link", (first.inner_text(), "02-weights-and-outliers/#sec-outlier" in first.evaluate("a => a.href")), ("Continue: Weights and outliers, One bad point", True))
-    first.click()
+    with page.expect_navigation():
+        first.click()
+    page.evaluate("document.fonts.ready")
     page.wait_for_timeout(1000)
     check("it leads to the section", page.locator(".cb-nav [aria-current=location]").all_inner_texts(), ["2.2\nOne bad point"])
     check("one key for the course", page.evaluate(KEY), ["coursebook:/on/_book/"])
     page.locator(".cb-done").click()
     check("mark can be taken back", page.locator(".cb-nav-count").inner_text(), "0 of 2 done")
     chapter, section = "Continue: Weights and outliers", "Continue: Weights and outliers, One bad point"
-
-    def offered():  # the link on the landing page after leaving the page that is open
-        site.go(page, "on/_book/index.html")
-        return page.locator(".cb-actions a").first.inner_text()
 
     def from_the_list(name):
         site.go(page, "on/_book/index.html")
@@ -314,25 +368,20 @@ def progress(site):
         page.evaluate("document.fonts.ready")
         page.wait_for_timeout(600)
 
-    def wheel(by):  # a scroll by the reader, with the pointer on the text
-        page.mouse.move(720, 450)
-        page.mouse.wheel(0, by)
-        page.wait_for_timeout(600)
-
     site.go(page, "on/_book/" + TWO + "#sec-outlier")
-    check("an address with a section stores it", offered(), section)
+    check("an address with a section stores it", offered(site, page), section)
     from_the_list("Weights and outliers")
-    check("opening the same chapter at the top keeps the section", (page.evaluate("scrollY"), offered()), (0, section))
+    check("opening the same chapter at the top keeps the section", (page.evaluate("scrollY"), offered(site, page)), (0, section))
     from_the_list("Weights and outliers")
-    wheel(50)
-    check("a move above the first section stores the chapter alone", offered(), chapter)
+    wheel(page, 50)
+    check("a move above the first section stores the chapter alone", offered(site, page), chapter)
     site.go(page, "on/_book/" + TWO + "#sec-outlier")
-    check("an address with a section of the stored chapter stores it", offered(), section)
+    check("an address with a section of the stored chapter stores it", offered(site, page), section)
     from_the_list("Fitting a line")
-    check("another chapter is stored at once", offered(), "Continue: Fitting a line")
+    check("another chapter is stored at once", offered(site, page), "Continue: Fitting a line")
     site.go(page, "on/_book/" + TWO + "#sec-outlier")
-    wheel(-20000)
-    check("back at the top the chapter is stored alone", offered(), chapter)
+    wheel(page, -20000)
+    check("back at the top the chapter is stored alone", offered(site, page), chapter)
     site.go(page, "zero/_book/index.html")
     check("another course on the same host starts empty", (page.locator(".cb-nav-count").inner_text(), first.inner_text()), ("0 of 2 done", "Start with the first chapter"))
     page.evaluate("localStorage.setItem('coursebook:/on/_book/', '[broken')")
@@ -340,6 +389,9 @@ def progress(site):
     check("damaged record is ignored", page.locator(".cb-nav-count").inner_text(), "0 of 2 done")
     page.context.close()
 
+
+def late_figures(site):
+    section = "Continue: Weights and outliers, One bad point"
     # A block above the section that gets its height late, as an interactive figure does. The browser's own scroll
     # anchoring is off: it keeps the place in some cases only
     block = """addEventListener('DOMContentLoaded', () => { const block = Object.assign(document.createElement('div'), { id: 'late' });
@@ -351,11 +403,11 @@ def progress(site):
     page.wait_for_function("document.getElementById('late').offsetHeight === 800")
     settle(page)
     check("the section of an address stays at the upper edge while the page grows", abs(page.evaluate(below)) < 2)
-    check("and it is the section stored", offered(), section)
+    check("and it is the section stored", offered(site, page), section)
     page.context.close()
 
     page = site.open(address, script=block)
-    wheel(100)
+    wheel(page, 100)
     y = page.evaluate("scrollY")
     page.evaluate(grow)
     settle(page)
@@ -367,12 +419,12 @@ def progress(site):
     # where a browser can restore it: a little too high
     page.evaluate("document.getElementById('sec-outlier').scrollIntoView({ behavior: 'instant' }); scrollBy({ top: -30, behavior: 'instant' })")
     settle(page)
-    check("a position restored a little high after a reload is not stored", offered(), section)
+    check("a position restored a little high after a reload is not stored", offered(site, page), section)
     site.go(page, address)
     page.evaluate("""localStorage.setItem('coursebook:/on/_book/', JSON.stringify({ last: { page: 'chapters/01-fitting-a-line/index.html' } }));
         dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))""")
     settle(page)
-    check("a page shown again from the back/forward cache is stored again", offered(), section)
+    check("a page shown again from the back/forward cache is stored again", offered(site, page), section)
     page.context.close()
 
     # Quarto's own scripts raise errors here with or without Coursebook, so the check is that everything after the refusal still runs
@@ -386,27 +438,30 @@ def progress(site):
     page.context.close()
 
 
-def chapter_in_head(site):
-    for course, one, two in (("on", "1", "2"), ("zero", "00", "01")):
-        for width in (1440, 768, 390):
-            for theme in THEMES:
-                for address, number, name, left in ((ONE, one, "Fitting a line", "1 chapter left"), (TWO, two, "Weights and outliers", "last chapter")):
-                    page, at = site.open(f"{course}/_book/{address}", width, theme), f"{course} {number} {width} {theme}"
-                    phone = width < 600
-                    check(f"head of a chapter: {at}", page.evaluate(HEAD), f"{number}. {name}" if phone else f"Least Squares | / {number}. {name} | {left}")
-                    check(f"dot after the number of the title: {at}", page.locator("h1.title .chapter-number").evaluate_all(DOTS), ['"."'])
-                    check(f"nothing scrolls sideways: {at}", page.evaluate("document.documentElement.scrollWidth"), width)
-                    if width < 1200:
-                        page.locator(".cb-head-open").click()
-                    top = page.locator(".cb-nav > :first-child")
-                    check(f"number left at the top of the panel on a phone: {at}", (page.locator(".cb-nav-left").is_visible(), top.inner_text() if phone else left), (phone, left))
-                    check(f"no dot in the chapter list: {at}", set(page.locator(".cb-nav .chapter-number").evaluate_all(DOTS)), {"none"})
-                    page.context.close()
-            for address, head in (("index.html", "Least Squares"), ("roadmap.html", "Least Squares"), (PARTS, "Least Squares | Appendices" if width >= 992 else "Least Squares")):
-                page = site.open(f"{course}/_book/{address}", width)
-                check(f"a page that is no chapter keeps its head: {course} {address} {width}", (page.evaluate(HEAD), page.locator(".cb-nav-left").count()), (head, 0))
+def head_of(course, one, two, width):
+    def run(site):
+        for theme in THEMES:
+            for address, number, name, left in ((ONE, one, "Fitting a line", "1 chapter left"), (TWO, two, "Weights and outliers", "last chapter")):
+                page, at = site.open(f"{course}/_book/{address}", width, theme), f"{course} {number} {width} {theme}"
+                phone = width < 600
+                check(f"head of a chapter: {at}", page.evaluate(HEAD), f"{number}. {name}" if phone else f"Least Squares | / {number}. {name} | {left}")
+                check(f"dot after the number of the title: {at}", page.locator("h1.title .chapter-number").evaluate_all(DOTS), ['"."'])
+                check(f"nothing scrolls sideways: {at}", page.evaluate("document.documentElement.scrollWidth"), width)
+                if width < 1200:
+                    page.locator(".cb-head-open").click()
+                top = page.locator(".cb-nav > :first-child")
+                check(f"number left at the top of the panel on a phone: {at}", (page.locator(".cb-nav-left").is_visible(), top.inner_text() if phone else left), (phone, left))
+                check(f"no dot in the chapter list: {at}", set(page.locator(".cb-nav .chapter-number").evaluate_all(DOTS)), {"none"})
                 page.context.close()
+        for address, head in (("index.html", "Least Squares"), ("roadmap.html", "Least Squares"), (PARTS, "Least Squares | Appendices" if width >= 992 else "Least Squares")):
+            page = site.open(f"{course}/_book/{address}", width)
+            check(f"a page that is no chapter keeps its head: {course} {address} {width}", (page.evaluate(HEAD), page.locator(".cb-nav-left").count()), (head, 0))
+            page.context.close()
+    run.__name__ = f"head_{course}_{width}"
+    return run
 
+
+def chapter_in_head(site):
     for width in (1440, 1200, 768, 390):
         page = site.open("on/_book/" + TWO, width)
         page.evaluate("document.querySelector('.cb-head-chapter').append(' and a title that goes on'.repeat(9))")
@@ -432,8 +487,8 @@ def chapter_in_head(site):
     page.context.close()
 
 
-def to_the_top(site):
-    for width in (1440, 1280, 1200, 992, 768, 390):
+def top_button(width):
+    def run(site):
         for theme in THEMES if width in (1440, 768, 390) else THEMES[:1]:
             for address in (PARTS, TWO):
                 page, at = site.open("on/_book/" + address, width, theme), f"{address.split('/')[1]} {width} {theme}"
@@ -478,7 +533,11 @@ def to_the_top(site):
                     check(f"to the top, with the focus: {at}", page.evaluate("[scrollY, document.activeElement === document.querySelector('main')]"), [0, True])
                     check(f"and gone there: {at}", up.is_visible(), False)
                 page.context.close()
+    run.__name__ = f"top_button_{width}"
+    return run
 
+
+def to_the_top(site):
     page = site.open("on/_book/" + PARTS, 390, reduced_motion="reduce")
     page.evaluate("scrollTo(0, 3000)")
     settle(page)
@@ -676,42 +735,73 @@ def elements(site):
             page.context.close()
 
 
+# the long ones first
+GROUPS = [progress, elements, late_figures, chapter_in_head, navigator, numbers, without_option, to_the_top, step_bar, local_math, websites, measure_of_text]
+GROUPS += [layout(theme, width) for theme in THEMES for width in WIDTHS]
+GROUPS += [top_button(width) for width in (1440, 1280, 1200, 992, 768, 390)]
+GROUPS += [head_of(*course, width) for course in (("on", "1", "2"), ("zero", "00", "01")) for width in (1440, 768, 390)]
+
+
+def sites(folder):
+    """The sites that are checked, and settings that must stop the render; each is a job of its own."""
+    wrong = (
+        ("numbered", "needs {.unnumbered}", ("_quarto.yml", r"^  navigator: true\n", '  chapters-from: "00"\n')),
+        ("cdn", "coursebook.math must be", ("_quarto.yml", r"^  navigator: true\n", "  math: cdn\n")),
+        ("embed", "cannot be used with embed-resources", ("_quarto.yml", r"^  navigator: true\n((?s:.*))coursebook-html: default", "  math: local\n\\1coursebook-html: {embed-resources: true}")),
+        ("word", "must be a number", ("_quarto.yml", r"^  navigator: true\n", "  chapters-from: zero\n")),
+        ("argument", "unknown argument", ("index.qmd", "roadmap overview", "roadmap overviews")),
+    )
+
+    def refused(name, message, change):
+        result = render(folder, name, change, ok=False)
+        # Quarto writes the pages one by one, and 404.html is the last
+        check(f"a wrong setting stops the render: {name}", (result.returncode != 0, message in result.stderr, (folder / name / "_book/404.html").exists()), (True, True, False))
+
+    yield lambda: render(folder, "on")
+    yield lambda: render(folder, "off", ("_quarto.yml", r"^  navigator: true\n", ""))
+    yield lambda: render(folder, "zero", ("_quarto.yml", r"^  navigator: true\n", '  navigator: true\n  chapters-from: "00"\n'),
+                         (ONE.replace("html", "qmd"), r"\{#sec-line\}", "{#sec-line .unnumbered}"), (TWO.replace("html", "qmd"), r"\{#sec-weights\}", "{#sec-weights .unnumbered}"))
+    yield lambda: website(folder)
+    yield lambda: math_book(folder)
+    for case in wrong:
+        yield functools.partial(refused, *case)
+
+
 def main():
-    with tempfile.TemporaryDirectory() as folder:
+    unknown = set(sys.argv[1:]) - {group.__name__ for group in GROUPS}
+    if unknown:
+        sys.exit(f"no group {', '.join(sorted(unknown))}; there are: {' '.join(group.__name__ for group in GROUPS)}")
+    jobs = max(2, min(8, os.cpu_count() or 2))
+    proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         folder = Path(folder)
-        render(folder, "on")
-        render(folder, "off", ("_quarto.yml", r"^  navigator: true\n", ""))
-        render(folder, "zero", ("_quarto.yml", r"^  navigator: true\n", '  navigator: true\n  chapters-from: "00"\n'),
-               (ONE.replace("html", "qmd"), r"\{#sec-line\}", "{#sec-line .unnumbered}"), (TWO.replace("html", "qmd"), r"\{#sec-weights\}", "{#sec-weights .unnumbered}"))
-        website(folder)
-        math_book(folder)
-        for name, message, change in (
-            ("numbered", "needs {.unnumbered}", ("_quarto.yml", r"^  navigator: true\n", '  chapters-from: "00"\n')),
-            ("cdn", "coursebook.math must be", ("_quarto.yml", r"^  navigator: true\n", "  math: cdn\n")),
-            ("embed", "cannot be used with embed-resources", ("_quarto.yml", r"^  navigator: true\n((?s:.*))coursebook-html: default", "  math: local\n\\1coursebook-html: {embed-resources: true}")),
-            ("word", "must be a number", ("_quarto.yml", r"^  navigator: true\n", "  chapters-from: zero\n")),
-            ("argument", "unknown argument", ("index.qmd", "roadmap overview", "roadmap overviews")),
-        ):
-            result = render(folder, name, change, ok=False)
-            # Quarto writes the pages one by one, and 404.html is the last
-            check(f"a wrong setting stops the render: {name}", (result.returncode != 0, message in result.stderr, (folder / name / "_book/404.html").exists()), (True, True, False))
+        start = time.monotonic()
+        for site in [pool.submit(site) for site in sites(folder)]:
+            site.result()
+        print(f"rendered in {time.monotonic() - start:.0f} s")
 
         class Handler(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *args):
                 pass
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=folder))
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(channel=os.environ.get("CB_CHANNEL"))
-            site = Site(browser, f"http://127.0.0.1:{server.server_port}/", folder)
-            for run in (local_math, navigator, step_bar, chapter_in_head, to_the_top, progress, without_option, numbers, websites, elements, layout):
+
+        def run(group):
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(channel=os.environ.get("CB_CHANNEL"), proxy={"server": proxy, "bypass": "127.0.0.1"} if proxy else None)
+                began = time.monotonic()
                 try:
-                    run(site)
+                    group(Site(browser, f"http://127.0.0.1:{server.server_port}/", folder))
                 except PlaywrightError as error:
-                    check(f"{run.__name__} runs to its end", str(error).splitlines()[0])
-            browser.close()
+                    check(f"{group.__name__} runs to its end", str(error).splitlines()[0])
+                browser.close()
+                print(f"{group.__name__}: {time.monotonic() - began:.0f} s")
+
+        for done in [pool.submit(run, group) for group in GROUPS if not sys.argv[1:] or group.__name__ in sys.argv[1:]]:
+            done.result()
         server.shutdown()
-    print(f"{len(failures)} failed" if failures else "all passed")
+        print(f"all in {time.monotonic() - start:.0f} s")
+    print(f"{len(failures)} failed: " + "; ".join(failures) if failures else "all passed")
     sys.exit(bool(failures))
 
 
