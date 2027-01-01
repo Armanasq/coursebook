@@ -160,7 +160,9 @@ shows its pages. The setting also gives a website project the running head, whic
 | Previous and next | Two framed cards |
 
 Chapters are the pages inside the parts of a book and the numbered pages before them, without the appendices. In a website
-they are the pages inside sidebar sections. The marks and the place where the reader stopped are kept in the browser
+they are the entries inside the parts. An entry that is a section with pages of its own is one chapter: the head then names
+chapter and page and counts the chapters left, while done marks are set and counted for each page. A website has no chapter
+numbers of its own. One typed in the sidebar, as in `text: "12. Title"` or `"12.1 Title"`, is set in the number column. The marks and the place where the reader stopped are kept in the browser
 under a key that holds the path of the course. Where the browser refuses storage there is no button and no count. Without
 scripts the page has the plain layout.
 

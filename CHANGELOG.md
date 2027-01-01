@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.5.0
+
+These change only websites with `coursebook.navigator: true` in which a chapter is a sidebar section with pages of its own.
+Books do not change:
+
+- Such a section is one chapter. The running head says how many chapters come after it, where it counted pages before, and
+  on a page of the chapter it names both, with a link to the first page of the chapter. On phones it names the page, after
+  the number of the chapter
+- The count in the list says that it counts pages, and a chapter that has been begun shows how far, such as `3 of 14`
+- The title of the browser tab and the Continue link name the chapter of a page
+
+And in every website with the navigator:
+
+- A number typed at the start of a sidebar entry, as in `12. Title` or `12.1 Title`, is set in the number column
+
 ## 2.4.0
 
 - New option `coursebook.math: local`: the book serves MathJax 4.1.3 and its fonts itself, and marked and highlight.js,
