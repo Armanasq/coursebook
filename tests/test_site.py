@@ -63,9 +63,13 @@ website:
           - section: "Chapter one"
             href: one/index.qmd
             contents: [one/a.qmd, one/b.qmd]
-          - section: "Chapter two"
+          - section: "2. Chapter two, with a title that takes more than one line"
             href: two/index.qmd
-            contents: [two/a.qmd]
+            contents:
+              - text: "2.1 A numbered page"
+                href: two/a.qmd
+              - text: "3 ways to fit"
+                href: two/b.qmd
 coursebook: {navigator: true}
 format: {coursebook-html: default}
 """
@@ -148,7 +152,7 @@ def quarto(target, ok=True):
 
 def website(folder):
     target = folder / "web"
-    for page in ("one/index", "one/a", "one/b", "two/index", "two/a", "index"):
+    for page in ("one/index", "one/a", "one/b", "two/index", "two/a", "two/b", "index"):
         (target / page).parent.mkdir(parents=True, exist_ok=True)
         (target / f"{page}.qmd").write_text(f"---\ntitle: Page {page}\n---\n\n## One\n\nText\n\n## Two\n\n" + (SAMPLES if page == "one/a" else "Text\n"))
     shutil.copytree(ROOT / "_extensions", target / "_extensions")
@@ -592,16 +596,39 @@ def numbers(site):
 
 
 def websites(site):
+    head = ".cb-head > :is(a, span)"
     page = site.open("web/_site/one/a.html")
-    check("website: title, page and number left in the head", page.locator(".cb-head > :is(a, span)").all_inner_texts(), ["Small site", "Page one/a", "3 chapters left"])
-    check("website: only the open chapter shows its pages", page.locator(".cb-nav-name:visible").all_inner_texts(), ["Page index", "First part", "Chapter one", "Page one/a", "Page one/b", "Chapter two"])
-    check("website: every page in a section counts", page.locator(".cb-nav-count").inner_text(), "0 of 5 done")
+    check("website: title, chapter, page and number left in the head", page.evaluate(HEAD), "Small site | / Chapter one | / Page one/a | 1 chapter left")
+    check("website: the chapter in the head is a link", page.locator(".cb-head-chapter").get_attribute("href").endswith("/one/"))
+    check("website: the tab names the chapter", page.title(), "Page one/a, Chapter one \u2013 Small site")
+    check("website: only the open chapter shows its pages", page.locator(".cb-nav-name:visible").all_inner_texts(),
+          ["Page index", "First part", "Chapter one", "Page one/a", "Page one/b", "2\nChapter two, with a title that takes more than one line"])
+    check("website: pages are counted as pages", page.locator(".cb-nav-count").inner_text(), "0 of 6 pages done")
     check("website: the card names the chapter", page.locator(".nav-page-next a").get_attribute("data-chapter"), "Chapter one")
+    begun = page.locator(".cb-nav-name[data-done]")
+    page.locator(".cb-done").click()
+    check("website: a chapter that has been begun says how far", begun.evaluate_all("list => list.map(a => [a.innerText, a.dataset.done])"), [["Chapter one", "1 of 3"]])
+    for address in ("one/", "one/b.html"):
+        site.go(page, "web/_site/" + address)
+        page.locator(".cb-done").click()
+    check("website: a finished chapter has its tick", (begun.count(), page.locator(".cb-nav-done").all_inner_texts()), (0, ["Chapter one", "Page one/a", "Page one/b"]))
+
     site.go(page, "web/_site/two/a.html")
-    check("website: the last page of the sections", page.locator(".cb-head-left").inner_text(), "last chapter")
+    check("website: the last chapter, a page with a number", (page.evaluate(HEAD), page.title()), ("Small site | / 2. Chapter two, with a title that takes more than one line | / 2.1 A numbered page | last chapter", "Page two/a \u2013 Small site"))
+    check("website: typed numbers stand in a column", page.locator(".cb-nav-name:has(:is(.chapter-number, .header-section-number))").evaluate_all("list => list.map(a => [a.firstChild.textContent, getComputedStyle(a).display])"), [["2", "grid"], ["2.1", "grid"]])
+    check("website: a title that begins with a figure is no number", page.locator(".cb-nav-name", has_text="3 ways to fit").inner_text(), "3 ways to fit")
     site.go(page, "web/_site/index.html")
-    check("website: a page outside the sections keeps its head", page.locator(".cb-head > :is(a, span)").all_inner_texts(), ["Small site"])
+    check("website: a page outside the sections keeps its head", page.locator(head).all_inner_texts(), ["Small site"])
+    check("website: what the reader has left open is offered with its chapter", page.evaluate("JSON.parse(localStorage.getItem('coursebook:/web/_site/')).last.page"), "two/a.html")
     page.context.close()
+
+    for width, theme in ((390, "light"), (320, "dark"), (1024, "light"), (1200, "dark")):
+        page = site.open("web/_site/two/b.html", width, theme)
+        if width < 600:
+            check(f"website: on a phone the page, with the number of its chapter, {width}", page.evaluate(HEAD), "2/ 3 ways to fit")
+        check(f"website: one-row head, nothing cut off, {width}", page.evaluate("""() => { const head = document.querySelector('.cb-head');
+            return [document.documentElement.scrollWidth, head.scrollWidth <= head.clientWidth, head.getBoundingClientRect().height < 56] }"""), [width, True, True])
+        page.context.close()
 
 
 def local_math(site):

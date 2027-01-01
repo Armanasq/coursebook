@@ -412,10 +412,13 @@ main .quarto-video, main .video-js, main iframe { max-width: 100%; border: 0; }
 .cb-navigator .cb-head { position: sticky; top: 0; z-index: 1010; box-sizing: border-box; width: 100% !important; height: var(--cb-head); margin: 0; padding: 0 1.5rem; flex-wrap: nowrap; gap: 0 1.2rem;
   background: var(--cb-bg); border-bottom: 1px solid var(--cb-rule); box-shadow: 0 -1px 0 var(--cb-bg); /* Firefox leaves a line of the text above it at some scroll positions */ }
 .cb-navigator .cb-head::after { content: none; }
-.cb-navigator .cb-head :is(.cb-head-title, .cb-head-part, .cb-head-chapter) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-navigator .cb-head :is(.cb-head-title, .cb-head-part, .cb-head-chapter, .cb-head-page) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cb-navigator .cb-head-nav { flex: none; flex-wrap: nowrap; }
-.cb-head-chapter { color: var(--cb-ink); margin-left: calc(.5em - 1.2rem); font-variant-numeric: lining-nums; }
-.cb-head-chapter::before { content: "/"; margin-right: .5em; color: var(--cb-mute); }
+.cb-head-chapter, .cb-head-page { color: var(--cb-ink); margin-left: calc(.5em - 1.2rem); font-variant-numeric: lining-nums; }
+.cb-head a.cb-head-chapter { color: var(--cb-mute); }
+.cb-head a.cb-head-chapter:hover { color: var(--cb-ink); }
+:is(.cb-head-chapter, .cb-head-page)::before { content: "/"; display: inline-block; margin-right: .5em; color: var(--cb-mute); }
+.cb-head-of { display: none; }
 .cb-head-left { flex: none; white-space: nowrap; font-variant-numeric: lining-nums; }
 .cb-navigator :is(h1.title, .cb-head-chapter, .page-navigation a.cb-chapter) .chapter-number::after { content: "."; }
 .cb-navigator main.content:focus { outline: none; } /* where the button to the top leaves the focus */
@@ -443,7 +446,10 @@ main .quarto-video, main .video-js, main iframe { max-width: 100%; border: 0; }
 .cb-nav .cb-nav-sections { margin: 0 0 .5rem .1rem; padding-left: .8rem; border-left: 1px solid var(--cb-rule); }
 .cb-nav .cb-nav-sections a:has(> .header-section-number) { grid-template-columns: 2.1rem minmax(0, 1fr); }
 .cb-nav .cb-nav-sections ul { padding-left: 1rem; }
+.cb-nav .cb-nav-name:has(> .header-section-number) { grid-template-columns: 2.1rem minmax(0, 1fr) auto; }
 .cb-nav a[aria-current="location"] { color: var(--cb-ink); box-shadow: calc(-.8rem - 1px) 0 0 var(--cb-bg), calc(-.8rem - 3px) 0 0 var(--cb-accent); }
+/* a chapter that has been begun, in a website whose chapters have several pages */
+.cb-nav .cb-nav-name[data-done]::after { content: attr(data-done); padding-left: .5rem; color: var(--cb-mute); font-weight: 400; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .cb-nav .cb-nav-done::after { content: "\2713"; content: "\2713" / "done"; padding-left: .5rem; color: var(--cb-tip); font-weight: 400; }
 .cb-nav-count { margin: 0 0 .5rem; font-variant-numeric: lining-nums; }
 /* stays in view, as the panel opens scrolled to the current chapter */
@@ -510,9 +516,11 @@ main .quarto-video, main .video-js, main iframe { max-width: 100%; border: 0; }
 .cb-navigator:has(.cb-foot > :not([hidden])) body { padding-bottom: 3.4rem; }
 @media (max-width: 600px) {
   .cb-navigator .cb-head { padding: 0 1.1rem; gap: 0 .9rem; }
-  .cb-navigator .cb-head-title:has(+ .cb-head-chapter), .cb-head-left { display: none; }
-  .cb-head-chapter { margin-left: 0; }
-  .cb-head-chapter::before { content: none; }
+  .cb-navigator .cb-head-title:has(+ .cb-head-chapter), .cb-head-chapter:has(+ .cb-head-page), .cb-head-left { display: none; }
+  .cb-head-chapter, .cb-head-page { margin-left: 0; }
+  :is(.cb-head-chapter, .cb-head-page)::before { content: none; }
+  .cb-head-of { display: inline; }
+  .cb-head-of::after { content: "/"; margin: 0 .4em; color: var(--cb-mute); }
   .cb-navigator .cb-head-nav { flex-basis: auto; margin-left: auto; }
   .cb-navigator .cb-head-nav > a, .cb-navigator .cb-head-tools a { display: none; }
   .cb-navigator .page-navigation { grid-template-columns: minmax(0, 1fr); }

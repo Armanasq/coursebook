@@ -197,6 +197,19 @@
   const title = (a) => { const copy = a.cloneNode(true); copy.querySelectorAll(".chapter-number, .header-section-number").forEach((n) => n.remove()); return copy.textContent.trim(); };
   if (!on) return;
 
+  // A website has no numbers of its own. One typed at the start of an entry, as in "12. Title" or "12.1 Title", gets the number
+  // column. "3 ways to fit" has neither dot and is left alone
+  const typedNumber = (name) => {
+    const text = document.createTreeWalker(name, NodeFilter.SHOW_TEXT).nextNode();
+    const found = text && text.textContent.match(/^\s*(\d+(?=\.\s)|\d+(?:\.\d+)+)\.?\s+(?=\S)/);
+    if (!found) return;
+    text.textContent = text.textContent.slice(found[0].length);
+    name.prepend(make("span", found[1].includes(".") ? "header-section-number" : "chapter-number", found[1]), " ");
+  };
+
+  // "12. Title" and "12.1 Title"
+  const named = (a) => { const number = a.querySelector(".chapter-number, .header-section-number"); return (number ? number.textContent + (number.matches(".chapter-number") ? ". " : " ") : "") + title(a); };
+
   // The list. Parts show all their chapters; a chapter with pages of its own shows them only while one of them is open
   const nav = make("nav", "cb-nav"), here = path(location.href);
   let current = null;
@@ -210,6 +223,7 @@
       name.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
       const number = name.querySelector(".chapter-number");
       if (number && number.nextSibling) number.nextSibling.textContent = " ";
+      if (!book) typedNumber(name);
       item.append(name);
       if (link) {
         name.href = link.href;
@@ -230,6 +244,18 @@
   nav.id = "cb-nav";
   nav.setAttribute("aria-label", "Course contents");
   nav.append(build(menu, true));
+
+  // In a website a chapter can be a section with pages of its own. Each page belongs to the outermost entry that is not a part
+  const chapterOf = (page) => {
+    let li = page.parentNode;
+    for (let up = li; (up = up.parentNode.closest("li")) && !up.matches(".cb-nav-part");) li = up;
+    return li.firstChild;
+  };
+  const inList = Array.from(chapters.keys()).filter((page) => items.has(page));
+  const whole = Array.from(new Set(inList.map((page) => chapterOf(items.get(page)))));
+  const pagesOf = (chapter) => inList.filter((page) => chapterOf(items.get(page)) === chapter);
+  const severalPages = whole.length < inList.length;
+  const ownEntry = chapters.has(here) && items.get(here), ownChapter = ownEntry && chapterOf(ownEntry);
 
   // The sections of this page, under its own entry
   const toc = document.querySelector(".cb-contents ul"), sections = toc ? toc.cloneNode(true) : make("ul");
@@ -286,7 +312,12 @@
       const pages = Array.from(a.parentNode.querySelectorAll("a.cb-nav-name")).filter((page) => chapters.has(path(page.href)));
       a.classList.toggle("cb-nav-done", chapters.has(path(a.href)) && pages.every(isDone));
     });
-    count.textContent = Array.from(chapters.keys()).filter((page) => marked[page] === true).length + " of " + chapters.size + " done";
+    if (severalPages) whole.forEach((name) => {
+      const pages = pagesOf(name), finished = pages.filter((page) => marked[page] === true).length;
+      if (finished && finished < pages.length) name.dataset.done = finished + " of " + pages.length;
+      else delete name.dataset.done;
+    });
+    count.textContent = Array.from(chapters.keys()).filter((page) => marked[page] === true).length + " of " + chapters.size + (severalPages ? " pages" : "") + " done";
     mark.textContent = marked[here] === true ? "\u2713 Marked as done" : "Mark as done";
     mark.setAttribute("aria-pressed", marked[here] === true);
     const last = Object(read().last), chapter = items.get(last.page), actions = document.querySelector(".cb-actions");
@@ -294,7 +325,8 @@
     actions.querySelectorAll(".cb-start").forEach((a) => a.classList.remove("cb-start"));
     resume.className = "cb-start no-external";
     resume.href = chapter.href + (last.section ? "#" + last.section : "");
-    resume.textContent = "Continue: " + title(chapter) + (last.name ? ", " + last.name : "");
+    const over = chapterOf(chapter);
+    resume.textContent = "Continue: " + (over !== chapter ? named(over) + ", " + named(chapter) : title(chapter) + (last.name ? ", " + last.name : ""));
     actions.prepend(resume);
   }
   if (kept && chapters.size) {
@@ -312,13 +344,25 @@
   }
 
   // On a chapter the running head names it, and says how many come after it; on a phone the panel says that
-  if (chapters.has(here) && items.has(here)) {
-    const after = chapters.size - 1 - Array.from(chapters.keys()).indexOf(here);
+  if (ownEntry) {
+    const after = whole.length - 1 - whole.indexOf(ownChapter);
     const left = after ? after + (after === 1 ? " chapter left" : " chapters left") : "last chapter";
-    const name = make("span", "cb-head-chapter"), part = head.querySelector(".cb-head-part");
-    name.innerHTML = items.get(here).innerHTML;
+    const link = ownEntry !== ownChapter && ownChapter.href, name = make(link ? "a" : "span", "cb-head-chapter"), part = head.querySelector(".cb-head-part");
+    name.innerHTML = ownChapter.innerHTML;
+    if (link) name.href = link;
     if (part) part.remove();
     head.querySelector(".cb-head-title").after(name, make("span", "cb-head-left", left));
+    if (ownEntry !== ownChapter) {
+      const own = make("span", "cb-head-page"), number = ownChapter.querySelector(".chapter-number");
+      own.innerHTML = ownEntry.innerHTML;
+      // on a phone the page stands alone, so the number of its chapter comes first unless it has one
+      if (!own.querySelector(".header-section-number")) {
+        if (number) own.prepend(make("span", "cb-head-of", number.textContent), " ");
+        const end = document.title.lastIndexOf(" \u2013 ");
+        document.title = (end < 0 ? document.title : document.title.slice(0, end)) + ", " + named(ownChapter) + (end < 0 ? "" : document.title.slice(end));
+      }
+      name.after(own);
+    }
     nav.prepend(make("p", "cb-nav-left", left));
   }
 
